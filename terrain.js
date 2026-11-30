@@ -44,12 +44,12 @@ export const TERRAIN_RULES = [
     category: 'Area (3×2–8×6bw)',
     color: '#9c7d4b',
     pageRef: 'v1.1 p. 20',
-    mov: '-1bw (-2bw mounted, min 1bw)',
+    mov: '-1bw (-2bw mounted, min 1bw; Irregular ignores it, Mounted Irregular suffers -1bw)',
     mel: '-1 (-2 mounted)',
     sht: '-1 vs target >50% inside',
     los: 'Open',
     summary: 'Scree, bogs, crops, rocky slopes, or shallow fords. Slows movement and disrupts melee while offering light cover against shooting.',
-    notes: 'Foresters & Ephemeral ignore movement and melee penalties. Flying ignores movement penalties.'
+    notes: 'Irregular companies ignore the -1bw movement penalty, or suffer only -1bw if Mounted; normal melee penalties still apply. Foresters & Ephemeral ignore movement and melee penalties. Flying ignores movement penalties.'
   },
   {
     id: 'wood',

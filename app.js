@@ -15,7 +15,7 @@ import {
   SPELL_MAP,
   INCOMPATIBILITY_MAP,
   PRESET_ARMIES
-} from './data.js?v=13';
+} from './data.js?v=14';
 
 import {
   generateId,
@@ -28,7 +28,7 @@ import {
   exportArmyText,
   encodeArmyToShareHash,
   decodeArmyFromShareHash
-} from './engine.js?v=13';
+} from './engine.js?v=14';
 
 import {
   renderBattleModeHtml,
@@ -36,23 +36,23 @@ import {
   renderPregameModalHtml,
   handlePregameAction,
   buildPrintCardsHtml
-} from './battle.js?v=13';
+} from './battle.js?v=14';
 
 import {
   UNIT_ICONS,
   UNIT_ICON_MAP,
   detectUnitIconId,
   renderUnitIconHtml
-} from './icons.js?v=13';
+} from './icons.js?v=14';
 
-import { renderComparisonHtml } from './compare.js?v=13';
+import { renderComparisonHtml } from './compare.js?v=14';
 
 import {
   renderTerrainCompendiumHtml,
   renderTerrainModalHtml,
   handleTerrainClick,
   handleTerrainChange
-} from './terrain.js?v=13';
+} from './terrain.js?v=14';
 
 const STORAGE_KEY = 'fb_army_builder_v1';
 const CUSTOM_PRESETS_KEY = 'fb_custom_presets_v1';
@@ -220,6 +220,7 @@ function createArmyFromPreset(preset, withStarterSelection = false) {
     tagline: preset.tagline || '',
     bannerColor: preset.bannerColor || 'gold',
     pointsLimit: typeof preset.pointsLimit === 'number' ? preset.pointsLimit : 500,
+    altCharacterLimits: Boolean(preset.altCharacterLimits),
     defaultRacial: preset.defaultRacial || '',
     strategies: withStarterSelection
       ? ['Scouts']
@@ -252,6 +253,7 @@ function createBlankArmy(name = 'New Army') {
     tagline: '',
     bannerColor: 'gold',
     pointsLimit: 500,
+    altCharacterLimits: false,
     defaultRacial: '',
     strategies: [],
     updatedAt: Date.now(),
@@ -266,6 +268,7 @@ function cloneArmy(src, customName = null) {
     tagline: src.tagline || '',
     bannerColor: src.bannerColor || 'gold',
     pointsLimit: typeof src.pointsLimit === 'number' ? src.pointsLimit : 500,
+    altCharacterLimits: Boolean(src.altCharacterLimits),
     defaultRacial: src.defaultRacial || '',
     strategies: Array.isArray(src.strategies) ? [...src.strategies] : [],
     updatedAt: Date.now(),
@@ -324,6 +327,7 @@ function loadState() {
       if (parsed && Array.isArray(parsed.armies) && parsed.armies.length > 0) {
         state.armies = parsed.armies.map(army => ({
           ...army,
+          altCharacterLimits: Boolean(army.altCharacterLimits),
           units: (army.units || []).map(unit => ({
             ...unit,
             relic: sanitizeUnitRelic(unit)
@@ -478,6 +482,7 @@ function renderCommandBar(army, summary) {
       customInput.value = army.pointsLimit;
     }
   }
+  document.getElementById('altCharacterLimitsToggle').checked = Boolean(army.altCharacterLimits);
 
   // Default Racial Trait selector
   const racialSel = document.getElementById('defaultRacialSelect');
@@ -524,6 +529,7 @@ function renderCommandBar(army, summary) {
     { key: 'Magic-user', title: 'Magic-users' },
     { key: 'Rogue', title: 'Rogues' }
   ];
+  if (summary.alternativeCharacterLimitsActive) entries.push({ key: 'Characters', title: 'Characters / 1 per 2 non-character units' });
 
   limitPills.innerHTML = entries.map(e => {
     const info = summary.limits[e.key];
@@ -531,9 +537,9 @@ function renderCommandBar(army, summary) {
     if (!info.ok) cls += ' invalid';
     else if (info.count > 0) cls += ' ok-active';
     return `
-      <span class="${cls}" title="${escapeHtml(e.title)}: ${info.count} of max ${info.max}">
+      <span class="${cls}" title="${escapeHtml(e.title)}: ${info.count} of ${info.max === null ? 'no individual cap' : `max ${info.max}`}">
         <span>${escapeHtml(e.title)}</span>
-        <span class="count">${info.count}/${info.max}</span>
+        <span class="count">${info.count}/${info.max === null ? '∞' : info.max}</span>
       </span>
     `;
   }).join('');
@@ -1786,6 +1792,7 @@ function getComparableArmies() {
         name: `${p.name} (Preset)`,
         bannerColor: p.bannerColor || 'gold',
         pointsLimit: typeof p.pointsLimit === 'number' ? p.pointsLimit : 500,
+        altCharacterLimits: Boolean(p.altCharacterLimits),
         strategies: p.strategies || [],
         units: (p.units || []).map((u, idx) => ({ ...u, id: `${p.id}_u${idx}` }))
       }
@@ -2001,6 +2008,14 @@ function bindEvents() {
     state.currentArmyId = e.target.value;
     state.searchQuery = '';
     document.getElementById('rosterSearch').value = '';
+    saveState();
+    renderAll();
+  });
+
+  document.getElementById('altCharacterLimitsToggle').addEventListener('change', e => {
+    const army = getCurrentArmy();
+    if (!army) return;
+    army.altCharacterLimits = e.target.checked;
     saveState();
     renderAll();
   });
@@ -2648,6 +2663,7 @@ function bindEvents() {
       tagline,
       bannerColor: cur.bannerColor || 'gold',
       pointsLimit: cur.pointsLimit,
+      altCharacterLimits: Boolean(cur.altCharacterLimits),
       defaultRacial: cur.defaultRacial || '',
       strategies: keepBases ? [...(cur.strategies || [])] : [],
       units: (cur.units || []).map(u => ({
@@ -2926,6 +2942,7 @@ function bindEvents() {
           tagline: String(raw.tagline || ''),
           bannerColor: String(raw.bannerColor || 'gold'),
           pointsLimit: Number(raw.pointsLimit) >= 0 ? Number(raw.pointsLimit) : 500,
+          altCharacterLimits: Boolean(raw.altCharacterLimits),
           defaultRacial: TRAIT_MAP[raw.defaultRacial] ? raw.defaultRacial : '',
           strategies: Array.isArray(raw.strategies) ? raw.strategies.filter(s => STRATEGY_MAP[s]).slice(0, 3) : [],
           updatedAt: Date.now(),

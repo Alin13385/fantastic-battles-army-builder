@@ -1,8 +1,8 @@
 ﻿// Fantastic Battles — Side-by-Side Army Comparison (Matchup Balance View)
 
-import { BANNER_COLORS } from './data.js?v=13';
-import { computeArmy, formatShooting, formatDefence } from './engine.js?v=13';
-import { renderUnitIconHtml } from './icons.js?v=13';
+import { BANNER_COLORS } from './data.js?v=14';
+import { computeArmy, formatShooting, formatDefence } from './engine.js?v=14';
+import { renderUnitIconHtml } from './icons.js?v=14';
 
 function escapeHtml(str) {
   return String(str ?? '')

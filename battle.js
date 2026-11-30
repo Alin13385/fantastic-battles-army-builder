@@ -4,15 +4,15 @@ import {
   TRAIT_MAP,
   RELIC_MAP,
   SPELL_MAP
-} from './data.js?v=13';
+} from './data.js?v=14';
 
 import {
   computeArmy,
   formatShooting,
   formatDefence
-} from './engine.js?v=13';
+} from './engine.js?v=14';
 
-import { renderUnitIconHtml } from './icons.js?v=13';
+import { renderUnitIconHtml } from './icons.js?v=14';
 
 const BATTLE_STORAGE_KEY = 'fb_battle_state_v1';
 
@@ -76,11 +76,15 @@ export function getBattleState(army) {
           needsReload: false,
           warbeastsUsed: false,
           stimulants: null,
-          summonPoints: 0
+          summonPoints: 0,
+          summonTarget: '',
+          summonTargetCost: null
         };
       } else if (bs.instances[key].res > calc.res) {
         bs.instances[key].res = calc.res;
       }
+      if (typeof bs.instances[key].summonTarget !== 'string') bs.instances[key].summonTarget = '';
+      if (typeof bs.instances[key].summonTargetCost !== 'number') bs.instances[key].summonTargetCost = null;
     }
   }
 
@@ -268,8 +272,11 @@ export function renderBattleModeHtml(army) {
           ${summonSpell ? `
             <div class="battle-summon-pill">
               <span>Summon Pool: <strong>${inst.summonPoints}</strong> (${inst.summonPoints * summonValue} pts)</span>
+              <span>Declared target: <strong>${inst.summonTarget ? `${escapeHtml(inst.summonTarget)} · ${inst.summonTargetCost} pts` : 'Not declared'}</strong></span>
+              <span style="font-size:11px; color:var(--text-muted);">Pool points may only fund this target.</span>
               <button type="button" class="btn btn-sm btn-ghost" style="padding:1px 6px;" data-battle-action="dec-summon" data-inst="${escapeHtml(key)}">&minus;</button>
-              <button type="button" class="btn btn-sm btn-ghost" style="padding:1px 6px;" data-battle-action="inc-summon" data-inst="${escapeHtml(key)}">+</button>
+              <button type="button" class="btn btn-sm btn-ghost" style="padding:1px 6px;" data-battle-action="inc-summon" data-inst="${escapeHtml(key)}" ${inst.summonTarget ? '' : 'disabled'}>+</button>
+              <button type="button" class="btn btn-sm btn-ghost" data-battle-action="change-summon-target" data-inst="${escapeHtml(key)}">Change Target (Reset Pool)</button>
             </div>
           ` : ''}
         </div>
@@ -402,9 +409,27 @@ export function handleBattleAction(army, btn) {
     } else if (action === 'roll-stimulants') {
       inst.stimulants = rollD6();
     } else if (action === 'inc-summon') {
+      if (!inst.summonTarget) {
+        alert('Declare a Summon target unit type and points cost before accruing pool points.');
+        return false;
+      }
       inst.summonPoints = (inst.summonPoints || 0) + 1;
     } else if (action === 'dec-summon') {
       inst.summonPoints = Math.max(0, (inst.summonPoints || 0) - 1);
+    } else if (action === 'change-summon-target') {
+      if (!confirm('Declaring or changing the Summon target resets the pool to 0 and forfeits all accrued points. Continue?')) return false;
+      const target = prompt('Declare the exact target unit type:', inst.summonTarget || '');
+      if (target === null || !target.trim()) return false;
+      const costText = prompt('Declare the target unit’s total points cost:', inst.summonTargetCost ?? '');
+      if (costText === null) return false;
+      const targetCost = Number(costText);
+      if (!Number.isInteger(targetCost) || targetCost <= 0) {
+        alert('Enter a positive whole-number points cost.');
+        return false;
+      }
+      inst.summonTarget = target.trim();
+      inst.summonTargetCost = targetCost;
+      inst.summonPoints = 0;
     }
   }
 
@@ -525,6 +550,7 @@ export function renderPregameModalHtml(army) {
         <button type="button" class="btn btn-sm btn-primary" data-pregame-action="roll-all-mishaps" ${activeCompanies.length === 0 ? 'disabled' : ''}>Roll All Companies</button>
       </div>
       ${activeCompanies.length > 0 ? mishapRows : '<div style="font-size:12.5px; color:var(--text-muted);">No active companies (# Bases &gt; 0) in roster.</div>'}
+      ${activeCompanies.some(x => x.calc.isHorde) ? '<div style="font-size:12px; color:var(--text-muted); margin-top:6px;"><strong>Horde Desertion:</strong> No company is removed; the unit suffers -2 Resolve per company.</div>' : ''}
     </div>
 
     ${stimHtml}

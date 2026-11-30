@@ -7,7 +7,7 @@ import {
   STRATEGY_MAP,
   SPELL_MAP,
   INCOMPATIBILITY_MAP
-} from './data.js?v=13';
+} from './data.js?v=14';
 
 export function getUnitSpells(unit) {
   if (!unit || !unit.spells || typeof unit.spells !== 'object') return [];
@@ -255,6 +255,8 @@ export function computeArmy(army) {
   let startingCompanies = 0;
   let excludedCompanies = 0;
   let activeUnitCount = 0;
+  let nonCharacterUnitCount = 0;
+  let characterCount = 0;
 
   const counts = {
     Lord: 0,
@@ -279,6 +281,11 @@ export function computeArmy(army) {
   for (const { unit, calc } of computedUnits) {
     if (calc.bases <= 0) continue;
     activeUnitCount++;
+    if (calc.charInfo.isCharacter) {
+      characterCount += calc.bases;
+    } else {
+      nonCharacterUnitCount++;
+    }
     totalBases += calc.bases;
 
     totalMeleeDice += calc.mel * calc.bases;
@@ -332,20 +339,50 @@ export function computeArmy(army) {
   // Determine 500pt brackets for Captain & Magic-user limits
   const bracketBasis = pointsLimit > 0 ? pointsLimit : Math.max(500, totalPoints);
   const brackets = Math.max(1, Math.ceil(bracketBasis / 500));
+  const alternativeCharacterLimitsActive = Boolean(army.altCharacterLimits) && bracketBasis >= 1500;
 
   const extraRogues = strategyObjs.reduce((sum, s) => sum + (s.extraRogues || 0), 0);
 
   const limits = {
     Lord: { count: counts.Lord, max: 1, ok: counts.Lord <= 1, label: 'Warlord / Mage-lord' },
-    Captain: { count: counts.Captain, max: 3 * brackets, ok: counts.Captain <= 3 * brackets, label: 'Captains' },
-    'Magic-user': { count: counts['Magic-user'], max: 1 * brackets, ok: counts['Magic-user'] <= 1 * brackets, label: 'Magic-users' },
-    Rogue: { count: counts.Rogue, max: 1 + extraRogues, ok: counts.Rogue <= 1 + extraRogues, label: 'Rogues' }
+    Captain: {
+      count: counts.Captain,
+      max: alternativeCharacterLimitsActive ? null : 3 * brackets,
+      ok: alternativeCharacterLimitsActive || counts.Captain <= 3 * brackets,
+      label: 'Captains'
+    },
+    'Magic-user': {
+      count: counts['Magic-user'],
+      max: alternativeCharacterLimitsActive ? null : 1 * brackets,
+      ok: alternativeCharacterLimitsActive || counts['Magic-user'] <= 1 * brackets,
+      label: 'Magic-users'
+    },
+    Rogue: {
+      count: counts.Rogue,
+      max: alternativeCharacterLimitsActive ? null : 1 + extraRogues,
+      ok: alternativeCharacterLimitsActive || counts.Rogue <= 1 + extraRogues,
+      label: 'Rogues'
+    }
   };
 
+  if (alternativeCharacterLimitsActive) {
+    const maxCharacters = Math.floor(nonCharacterUnitCount / 2);
+    limits.Characters = {
+      count: characterCount,
+      max: maxCharacters,
+      ok: characterCount <= maxCharacters,
+      label: 'Characters'
+    };
+  }
+
   if (!limits.Lord.ok) errors.push(`Too many Warlords / Mage-lords (${limits.Lord.count} / ${limits.Lord.max})`);
-  if (!limits.Captain.ok) errors.push(`Too many Captains (${limits.Captain.count} / ${limits.Captain.max} for ${brackets * 500} pts)`);
-  if (!limits['Magic-user'].ok) errors.push(`Too many Magic-users (${limits['Magic-user'].count} / ${limits['Magic-user'].max} for ${brackets * 500} pts)`);
-  if (!limits.Rogue.ok) errors.push(`Too many Rogues (${limits.Rogue.count} / ${limits.Rogue.max})`);
+  if (!alternativeCharacterLimitsActive) {
+    if (!limits.Captain.ok) errors.push(`Too many Captains (${limits.Captain.count} / ${limits.Captain.max} for ${brackets * 500} pts)`);
+    if (!limits['Magic-user'].ok) errors.push(`Too many Magic-users (${limits['Magic-user'].count} / ${limits['Magic-user'].max} for ${brackets * 500} pts)`);
+    if (!limits.Rogue.ok) errors.push(`Too many Rogues (${limits.Rogue.count} / ${limits.Rogue.max})`);
+  } else if (!limits.Characters.ok) {
+    errors.push(`Too many characters (${characterCount} / ${limits.Characters.max}; ${nonCharacterUnitCount} non-character units allow 1 character per 2 units)`);
+  }
 
   if (pointsLimit > 0 && totalPoints > pointsLimit) {
     errors.push(`Army exceeds ${pointsLimit} pts limit by ${totalPoints - pointsLimit} pts`);
@@ -384,10 +421,13 @@ export function computeArmy(army) {
     strategyPoints,
     totalBases,
     activeUnitCount,
+    nonCharacterUnitCount,
+    characterCount,
     startingCompanies,
     excludedCompanies,
     breakPoint,
     brackets,
+    alternativeCharacterLimitsActive,
     limits,
     analytics,
     errors,
@@ -482,6 +522,7 @@ export function encodeArmyToShareHash(army) {
     l: army.pointsLimit || 500,
     r: army.defaultRacial || '',
     b: army.bannerColor || '',
+    a: Boolean(army.altCharacterLimits),
     s: army.strategies || [],
     u: (army.units || []).map(u => {
       const row = [
@@ -525,6 +566,7 @@ export function decodeArmyFromShareHash(hash) {
       pointsLimit: Number(compact.l) >= 0 ? Number(compact.l) : 500,
       defaultRacial: String(compact.r || ''),
       bannerColor: String(compact.b || ''),
+      altCharacterLimits: Boolean(compact.a),
       strategies: Array.isArray(compact.s) ? compact.s.filter(id => STRATEGY_MAP[id]).slice(0, 3) : [],
       units: compact.u.map(row => {
         const cleanSpells = {};

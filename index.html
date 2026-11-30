@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=13" />
+  <link rel="stylesheet" href="styles.css?v=14" />
 </head>
 <body>
   <div class="app-shell">
@@ -138,6 +138,10 @@
               <label class="inline-setting" title="Optional default racial trait pre-filled for new companies">
                 <span>Racial:</span>
                 <select id="defaultRacialSelect" aria-label="Default racial trait"></select>
+              </label>
+              <label class="inline-setting" title="At 1,500+ points, allow one character per two non-character units while retaining the Warlord / Mage-lord maximum of one.">
+                <input id="altCharacterLimitsToggle" type="checkbox" />
+                <span>Alt. Char Limits (1,500+ pts: 1 per 2 units)</span>
               </label>
             </div>
           </div>
@@ -633,6 +637,16 @@
           <input id="compendiumSearch" class="input" type="search" placeholder="Search rules..." style="width:220px;" />
         </div>
         <div id="compendiumContent" class="ref-list"></div>
+        <section style="margin-top:16px;">
+          <h3 style="margin:0 0 8px; font-size:15px; color:var(--accent);">Characters in Melee &amp; Champion’s Challenge (v1.2)</h3>
+          <div class="ref-card">
+            <div class="ref-card-body">
+              <p style="margin:0 0 7px;"><strong>Attached characters:</strong> An attached character grants its Att buff to the unit, but risks losing 2+ Resolve when the unit takes Resolve losses.</p>
+              <p style="margin:0 0 7px;"><strong>Issue or accept a Champion’s Challenge:</strong> Resolve the challenge as a 1-on-1 duel. The Res buff remains with the unit, while the Att buff is removed from the wider combat. The challenge lasts 1 turn.</p>
+              <p style="margin:0;"><strong>Reject a challenge:</strong> The challenger keeps its Att buff. The declining character detaches and moves 2bw toward their own deployment zone.</p>
+            </div>
+          </div>
+        </section>
       </div>
       <div class="modal-footer">
         <span style="font-size:12px; color:var(--text-muted);">
@@ -903,6 +917,6 @@
   <!-- Toast Notification -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="app.js?v=13"></script>
+  <script type="module" src="app.js?v=14"></script>
 </body>
 </html>
