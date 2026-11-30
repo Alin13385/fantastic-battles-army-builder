@@ -95,7 +95,7 @@ export const BASE_PROFILES = [
     allowTraits: true,
     allowRelic: false,
     isMage: false,
-    limitNote: 'Fast, loose-order warbands & scouts'
+    limitNote: 'Fast, loose-order warbands & scouts; ignore the -1bw rough terrain penalty (-1bw if Mounted)'
   },
   {
     id: 'Fantastic beast',
@@ -821,7 +821,7 @@ export const SPELLS = [
     name: 'Summon',
     difficulty: '4+',
     range: '2 bw',
-    description: 'Adds 1 summoning point per success to the caster’s summoning pool (Lvl 1 = 10 pts/point, Lvl 2 = 20 pts/point, Lvl 3 = 30 pts/point). Spend points to deploy a 1–4 company unit within 2bw (cannot act that turn; contacting an enemy’s front counts as charging).'
+    description: 'The caster must declare the target unit and points cost before rolling (changing targets forfeits all accrued pool points). Adds 1 summoning point per success to the caster’s summoning pool (Lvl 1 = 10 pts/point, Lvl 2 = 20 pts/point, Lvl 3 = 30 pts/point). Spend points to deploy a 1–4 company unit within 2bw (cannot act that turn; contacting an enemy’s front counts as charging).'
   }
 ];
 
@@ -836,7 +836,7 @@ export const HORDE_RULE = {
     'Resolve stacks like a normal group unit. Companies in the front rank gain +1 additional charge bonus and +1 Melee when fighting to their front. ' +
     'In addition, Horde companies gain +1 to any existing Shooting factors. ' +
     'Horde units may interpenetrate (or be interpenetrated by) friendly units under usual conditions, but both units suffer -1 Resolve for every company passed through unless either unit has the Ephemeral, Flying, or Skirmishers traits. ' +
-    'If a Horde rolls a desertion mishap, all companies remain in place but the unit suffers -2 Resolve per company.'
+    'If a Horde rolls a desertion mishap, it inflicts -2 Resolve per company instead of removing a company.'
 
 export const BANNER_COLORS = [
   { id: 'gold', name: 'Royal Gold', hex: '#decb01' },
