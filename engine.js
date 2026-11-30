@@ -7,7 +7,7 @@ import {
   STRATEGY_MAP,
   SPELL_MAP,
   INCOMPATIBILITY_MAP
-} from './data.js?v=12';
+} from './data.js?v=13';
 
 export function getUnitSpells(unit) {
   if (!unit || !unit.spells || typeof unit.spells !== 'object') return [];
@@ -93,7 +93,9 @@ export function computeUnit(unit) {
   const charInfo = getUnitCharacterInfo(unit);
   const allowTraits = profile.allowTraits;
   const activeTraitIds = allowTraits ? getUnitTraits(unit) : [];
-  const relicObj = unit.relic && RELIC_MAP[unit.relic] ? RELIC_MAP[unit.relic] : null;
+  const selectedRelic = unit.relic && RELIC_MAP[unit.relic] ? RELIC_MAP[unit.relic] : null;
+  const relicObj = charInfo.isStandaloneCharacter && selectedRelic &&
+    (!selectedRelic.mageOnly || charInfo.isMage) ? selectedRelic : null;
   const bases = Math.max(0, parseInt(unit.bases, 10) || 0);
 
   let res = profile.res;
@@ -170,11 +172,11 @@ export function computeUnit(unit) {
   }
 
   // Validate relic eligibility — relics are restricted to standalone individual characters only
-  if (relicObj) {
+  if (selectedRelic) {
     if (!charInfo.isStandaloneCharacter) {
-      unitErrors.push(`Relic "${relicObj.name}" can only be taken by a standalone individual character (not a character-company)`);
-    } else if (relicObj.mageOnly && !charInfo.isMage) {
-      unitErrors.push(`"${relicObj.name}" can only be carried by a Mage-lord or Magic-user`);
+      unitErrors.push(`Relic "${selectedRelic.name}" can only be taken by a standalone individual character (not a character-company)`);
+    } else if (selectedRelic.mageOnly && !charInfo.isMage) {
+      unitErrors.push(`"${selectedRelic.name}" can only be carried by a Mage-lord or Magic-user`);
     }
   }
 

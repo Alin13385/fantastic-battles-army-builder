@@ -200,7 +200,7 @@ export const TRAITS = [
     characterRole: 'Lord',
     isMage: false,
     incompatible: ['Mounted', 'Passenger', 'Character (Mage-lord)', 'Character (Captain)', 'Character (Magic-user)', 'Belligerent', 'Emerge'],
-    description: 'The company becomes a Warlord character-company. In addition to the +5 points cost for the trait, adds the Warlord’s 60 pts cost and increases Resolve (+2), Melee (+2), and Command (+3).'
+    description: 'The company becomes a Warlord character-company. In addition to the +5 points cost for the trait, adds the Warlord’s 60 pts cost and increases Resolve (+2), Melee (+2), and Command (+3). Character-companies cannot equip Relics; Relics are restricted to standalone individual Characters.'
   },
   {
     id: 'Character (Mage-lord)',
@@ -210,7 +210,7 @@ export const TRAITS = [
     characterRole: 'Lord',
     isMage: true,
     incompatible: ['Mounted', 'Passenger', 'Character (Warlord)', 'Character (Captain)', 'Character (Magic-user)', 'Belligerent', 'Emerge'],
-    description: 'The company becomes a Mage-lord character-company. In addition to the +5 points cost for the trait, adds the Mage-lord’s 75 pts cost and increases Resolve (+2), Melee (+1), and Command (+3).'
+    description: 'The company becomes a Mage-lord character-company. In addition to the +5 points cost for the trait, adds the Mage-lord’s 75 pts cost and increases Resolve (+2), Melee (+1), and Command (+3). Character-companies cannot equip Relics; Relics are restricted to standalone individual Characters.'
   },
   {
     id: 'Character (Captain)',
@@ -220,7 +220,7 @@ export const TRAITS = [
     characterRole: 'Captain',
     isMage: false,
     incompatible: ['Mounted', 'Passenger', 'Character (Warlord)', 'Character (Mage-lord)', 'Character (Magic-user)', 'Belligerent', 'Emerge'],
-    description: 'The company becomes a Captain character-company. In addition to the +5 points cost for the trait, adds the Captain’s 25 pts cost and increases Resolve (+1), Melee (+1), and Command (+2).'
+    description: 'The company becomes a Captain character-company. In addition to the +5 points cost for the trait, adds the Captain’s 25 pts cost and increases Resolve (+1), Melee (+1), and Command (+2). Character-companies cannot equip Relics; Relics are restricted to standalone individual Characters.'
   },
   {
     id: 'Character (Magic-user)',
@@ -230,7 +230,7 @@ export const TRAITS = [
     characterRole: 'Magic-user',
     isMage: true,
     incompatible: ['Mounted', 'Passenger', 'Character (Warlord)', 'Character (Mage-lord)', 'Character (Captain)', 'Belligerent', 'Emerge'],
-    description: 'The company becomes a Magic-user character-company. In addition to the +5 points cost for the trait, adds the Magic-user’s 40 pts cost and increases Resolve (+1) and Melee (+1).'
+    description: 'The company becomes a Magic-user character-company. In addition to the +5 points cost for the trait, adds the Magic-user’s 40 pts cost and increases Resolve (+1) and Melee (+1). Character-companies cannot equip Relics; Relics are restricted to standalone individual Characters.'
   },
   {
     id: 'Drilled',

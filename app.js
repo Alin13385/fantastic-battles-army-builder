@@ -15,7 +15,7 @@ import {
   SPELL_MAP,
   INCOMPATIBILITY_MAP,
   PRESET_ARMIES
-} from './data.js?v=12';
+} from './data.js?v=13';
 
 import {
   generateId,
@@ -28,7 +28,7 @@ import {
   exportArmyText,
   encodeArmyToShareHash,
   decodeArmyFromShareHash
-} from './engine.js?v=12';
+} from './engine.js?v=13';
 
 import {
   renderBattleModeHtml,
@@ -36,23 +36,23 @@ import {
   renderPregameModalHtml,
   handlePregameAction,
   buildPrintCardsHtml
-} from './battle.js?v=12';
+} from './battle.js?v=13';
 
 import {
   UNIT_ICONS,
   UNIT_ICON_MAP,
   detectUnitIconId,
   renderUnitIconHtml
-} from './icons.js?v=12';
+} from './icons.js?v=13';
 
-import { renderComparisonHtml } from './compare.js?v=12';
+import { renderComparisonHtml } from './compare.js?v=13';
 
 import {
   renderTerrainCompendiumHtml,
   renderTerrainModalHtml,
   handleTerrainClick,
   handleTerrainChange
-} from './terrain.js?v=12';
+} from './terrain.js?v=13';
 
 const STORAGE_KEY = 'fb_army_builder_v1';
 const CUSTOM_PRESETS_KEY = 'fb_custom_presets_v1';
@@ -165,6 +165,22 @@ function getCurrentArmy() {
   return state.armies.find(a => a.id === state.currentArmyId) || state.armies[0] || null;
 }
 
+function sanitizeUnitRelic(unit) {
+  return PROFILE_MAP[unit.company]?.category === 'character' && RELIC_MAP[unit.relic]
+    ? unit.relic
+    : '';
+}
+
+function sanitizePresetRelics(preset) {
+  return {
+    ...preset,
+    units: (Array.isArray(preset.units) ? preset.units : []).map(unit => ({
+      ...unit,
+      relic: sanitizeUnitRelic(unit)
+    }))
+  };
+}
+
 function formatTraitModsShort(trait) {
   const parts = [];
   const m = trait.mods || {};
@@ -217,7 +233,7 @@ function createArmyFromPreset(preset, withStarterSelection = false) {
         company: u.company,
         racial: u.racial || '',
         traits: Array.isArray(u.traits) ? [...u.traits] : [],
-        relic: start.relic || u.relic || '',
+        relic: sanitizeUnitRelic({ ...u, relic: start.relic || u.relic || '' }),
         icon: u.icon || '',
         spells: u.spells ? { ...u.spells } : (withStarterSelection && u.name === 'Mage' ? { Bless: 2, Empower: 1, 'Magic Missiles': 1 } : {}),
         notes: u.notes || '',
@@ -258,6 +274,7 @@ function cloneArmy(src, customName = null) {
       id: generateId(),
       traits: Array.isArray(u.traits) ? [...u.traits] : [],
       spells: u.spells ? { ...u.spells } : {},
+      relic: sanitizeUnitRelic(u),
       notes: u.notes || '',
       attachedTo: ''
     }))
@@ -305,7 +322,13 @@ function loadState() {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && Array.isArray(parsed.armies) && parsed.armies.length > 0) {
-        state.armies = parsed.armies;
+        state.armies = parsed.armies.map(army => ({
+          ...army,
+          units: (army.units || []).map(unit => ({
+            ...unit,
+            relic: sanitizeUnitRelic(unit)
+          }))
+        }));
         state.currentArmyId = parsed.currentArmyId || parsed.armies[0].id;
       }
     }
@@ -318,7 +341,8 @@ function loadState() {
     if (rawPresets) {
       const parsedPresets = JSON.parse(rawPresets);
       if (Array.isArray(parsedPresets)) {
-        state.customPresets = parsedPresets;
+        state.customPresets = parsedPresets.map(sanitizePresetRelics);
+        saveCustomPresets();
       }
     }
   } catch {
@@ -335,6 +359,10 @@ function loadState() {
   if (window.location.hash && window.location.hash.startsWith('#army=')) {
     const shared = decodeArmyFromShareHash(window.location.hash);
     if (shared) {
+      shared.units = shared.units.map(unit => ({
+        ...unit,
+        relic: sanitizeUnitRelic(unit)
+      }));
       state.armies.unshift(shared);
       state.currentArmyId = shared.id;
       history.replaceState(null, '', window.location.pathname + window.location.search);
@@ -2481,6 +2509,10 @@ function bindEvents() {
     if (!btn || !state.editor.draft) return;
     state.editor.draft.company = btn.dataset.profileId;
     const prof = PROFILE_MAP[btn.dataset.profileId];
+    if (prof?.category !== 'character') {
+      state.editor.draft.relic = '';
+      state.editor.draft.attachedTo = '';
+    }
     if (prof && !prof.allowTraits) {
       state.editor.draft.racial = '';
       state.editor.draft.traits = ['', '', ''];
@@ -2623,7 +2655,7 @@ function bindEvents() {
         company: u.company,
         racial: u.racial || '',
         traits: Array.isArray(u.traits) ? [...u.traits] : [],
-        relic: u.relic || '',
+        relic: sanitizeUnitRelic(u),
         icon: u.icon || '',
         spells: u.spells ? { ...u.spells } : {},
         notes: u.notes || '',
@@ -2911,7 +2943,7 @@ function bindEvents() {
               company: PROFILE_MAP[u.company] ? u.company : 'Formed company',
               racial: TRAIT_MAP[u.racial] ? u.racial : '',
               traits: Array.isArray(u.traits) ? u.traits.filter(t => TRAIT_MAP[t]).slice(0, 3) : [],
-              relic: RELIC_MAP[u.relic] ? u.relic : '',
+              relic: sanitizeUnitRelic(u),
               icon: u.icon && UNIT_ICON_MAP[u.icon] ? u.icon : '',
               spells: cleanSpells,
               notes: String(u.notes || ''),
@@ -2930,7 +2962,11 @@ function bindEvents() {
           if (Array.isArray(data.customPresets)) {
             for (const p of data.customPresets) {
               if (p && p.name && Array.isArray(p.units)) {
-                state.customPresets.unshift({ ...p, id: 'custom_' + generateId(), category: 'custom' });
+                state.customPresets.unshift({
+                  ...sanitizePresetRelics(p),
+                  id: 'custom_' + generateId(),
+                  category: 'custom'
+                });
                 presetAdded++;
               }
             }
