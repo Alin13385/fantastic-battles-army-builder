@@ -1,18 +1,18 @@
-// Fantastic Battles — Battle Companion Mode, Pre-Game Roller & Printable Unit Cards
+﻿// Fantastic Battles — Battle Companion Mode, Pre-Game Roller & Printable Unit Cards
 
 import {
   TRAIT_MAP,
   RELIC_MAP,
   SPELL_MAP
-} from './data.js?v=13';
+} from './data.js?v=12';
 
 import {
   computeArmy,
   formatShooting,
   formatDefence
-} from './engine.js?v=13';
+} from './engine.js?v=12';
 
-import { renderUnitIconHtml } from './icons.js?v=13';
+import { renderUnitIconHtml } from './icons.js?v=12';
 
 const BATTLE_STORAGE_KEY = 'fb_battle_state_v1';
 
