@@ -14,6 +14,24 @@ An unofficial, fan-made, zero-dependency web application for building, validatin
 - **Online-Ready Persistence & Sharing**: Saves automatically in `localStorage`, exports/imports JSON backups, copies formatted plain-text rosters, and generates self-contained shareable URL links (`#army=...`).
 - **Dark & Light Themes**: Charcoal & Gold War-Table (dark default) and Field Ledger (light).
 
+## Offline Use & Installation
+
+The **Fantastic Battles Army Builder** is an offline-capable Progressive Web App (PWA). Once you open [fantastic-battles-army-builder.pages.dev](https://fantastic-battles-army-builder.pages.dev) once while connected to the internet, your browser automatically caches the app, rules, and faction presets locally. All saved armies are stored privately on your device.
+
+### Google Chrome & Microsoft Edge
+* **Desktop (Windows, macOS, Linux):** Click the **Install** icon (a monitor with a downward arrow) on the right side of the address bar—or open the browser menu (`⋮` in Chrome / `⋯` in Edge) and select **Install Fantastic Battles** (or **Apps → Install this site as an app**). The builder will open in its own standalone window and add a desktop or Start menu shortcut.
+* **Android:** Tap the `⋮` menu in the top-right corner, select **Install app** (or **Add to Home screen**), and confirm **Install**.
+
+### Safari (iPhone, iPad & macOS)
+* **iOS / iPadOS:** Open the link in **Safari**, tap the **Share** button (square with an upward arrow), scroll down to **Add to Home Screen**, and tap **Add**. *(Tip: Open the app once while online every few weeks so iOS keeps the offline cache active.)*
+* **macOS:** Open the link in **Safari** and choose **File → Add to Dock** from the top menu bar.
+
+### Opera
+* **Android:** Tap the `⋮` menu, select **Add to Home screen** (or **Install**), and confirm to add a standalone icon to your home screen.
+* **Desktop (Opera One / Opera GX):** Desktop Opera does not include a standalone app-window installer, but offline mode still works inside a regular tab. Open the site once while online, click the **Heart** icon on the right side of the address bar (`Ctrl+D` / `Cmd+D`), and save it to your **Speed Dial** or **Bookmarks Bar**. You can then launch it from there anytime without an internet connection.
+
+> **Note on downloading the GitHub ZIP:** Because the app uses standard ES JavaScript modules, opening `index.html` directly from an unzipped local folder (`file://`) is blocked by browser security policies. Use the browser caching/installation steps above for zero-setup offline play, or run a lightweight local web server if launching from source files.
+
 ## Running Locally
 
 Because the app uses standard ES modules, serve the folder with any static HTTP server (such as Python):
