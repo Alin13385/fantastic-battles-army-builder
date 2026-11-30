@@ -84,7 +84,7 @@ export const BASE_PROFILES = [
     allowTraits: true,
     allowRelic: false,
     isMage: false,
-    limitNote: 'Core ranked infantry or cavalry'
+    limitNote: 'Fast, loose-order warbands & scouts; ignore -1bw rough terrain penalty (-1bw if Mounted)'
   },
   {
     id: 'Irregular company',
@@ -763,9 +763,9 @@ export const SPELLS = [
   {
     id: 'Blink',
     name: 'Blink',
-    difficulty: '4+',
+    difficulty: '5+',
     range: '5 bw',
-    description: 'Teleport a single friendly or enemy unit 1d3+1bw in an indicated direction, maintaining its current facing. Roll 1d6 per level; a single 4+ is needed. Units blinked into combat count as charging.'
+    description: 'Teleport a single friendly or enemy unit 1d3+1bw in an indicated direction, maintaining its current facing. Roll 1d6 per level; a single 5+ is needed. Units blinked into combat count as charging.'
   },
   {
     id: 'Confusion',
@@ -814,12 +814,12 @@ export const SPELLS = [
     name: 'Prophesy',
     difficulty: 'Pre-game',
     range: 'Table',
-    description: 'After rolling for Mishaps at the start of the game, roll 1d6/2d6/3d6 (per level) prophecy dice and set them aside. At any point during the game, replace any die roll (by either player) with one prophecy die (once per die). Cannot be used if the caster is on a flank march, fled, or killed.'
+    description: 'Declare the target unit and its points cost before rolling (changing targets forfeits all accrued pool points). Adds 1 summoning point per success to the caster’s summoning pool (Lvl 1 = 10 pts/point, Lvl 2 = 20 pts/point, Lvl 3 = 30 pts/point). Spend points to deploy a 1–4 company unit within 2bw (cannot act that turn; contacting an enemy’s front counts as charging).'
   },
   {
     id: 'Summon',
     name: 'Summon',
-    difficulty: '3+',
+    difficulty: '4+',
     range: '2 bw',
     description: 'Adds 1 summoning point per success to the caster’s summoning pool (Lvl 1 = 10 pts/point, Lvl 2 = 20 pts/point, Lvl 3 = 30 pts/point). Spend points to deploy a 1–4 company unit within 2bw (cannot act that turn; contacting an enemy’s front counts as charging).'
   }
@@ -835,8 +835,8 @@ export const HORDE_RULE = {
     'Horde units may not change into other formations — they may turn to face their rear or conform with enemies engaged only to a single flank, but must otherwise remain a two-deep horde block. ' +
     'Resolve stacks like a normal group unit. Companies in the front rank gain +1 additional charge bonus and +1 Melee when fighting to their front. ' +
     'In addition, Horde companies gain +1 to any existing Shooting factors. ' +
-    'Horde units may interpenetrate (or be interpenetrated by) friendly units under usual conditions, but both units suffer -1 Resolve for every company passed through unless either unit has the Ephemeral, Flying, or Skirmishers traits.'
-};
+    'Horde units may interpenetrate (or be interpenetrated by) friendly units under usual conditions, but both units suffer -1 Resolve for every company passed through unless either unit has the Ephemeral, Flying, or Skirmishers traits. ' +
+    'If a Horde rolls a desertion mishap, all companies remain in place but the unit suffers -2 Resolve per company.'
 
 export const BANNER_COLORS = [
   { id: 'gold', name: 'Royal Gold', hex: '#decb01' },
