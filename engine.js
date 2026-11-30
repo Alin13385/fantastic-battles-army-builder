@@ -7,7 +7,7 @@ import {
   STRATEGY_MAP,
   SPELL_MAP,
   INCOMPATIBILITY_MAP
-} from './data.js?v=11';
+} from './data.js?v=13';
 
 export function getUnitSpells(unit) {
   if (!unit || !unit.spells || typeof unit.spells !== 'object') return [];
@@ -93,7 +93,8 @@ export function computeUnit(unit) {
   const charInfo = getUnitCharacterInfo(unit);
   const allowTraits = profile.allowTraits;
   const activeTraitIds = allowTraits ? getUnitTraits(unit) : [];
-  const relicObj = unit.relic && RELIC_MAP[unit.relic] ? RELIC_MAP[unit.relic] : null;
+  const selectedRelic = unit.relic && RELIC_MAP[unit.relic] ? RELIC_MAP[unit.relic] : null;
+  const relicObj = charInfo.isStandaloneCharacter ? selectedRelic : null;
   const bases = Math.max(0, parseInt(unit.bases, 10) || 0);
 
   let res = profile.res;
@@ -170,11 +171,11 @@ export function computeUnit(unit) {
   }
 
   // Validate relic eligibility
-  if (relicObj) {
-    if (!charInfo.isCharacter) {
-      unitErrors.push(`Relic "${relicObj.name}" requires a Character or Character-company`);
-    } else if (relicObj.mageOnly && !charInfo.isMage) {
-      unitErrors.push(`"${relicObj.name}" can only be carried by a Mage-lord or Magic-user`);
+  if (selectedRelic) {
+    if (!charInfo.isStandaloneCharacter) {
+      unitErrors.push(`Relic "${selectedRelic.name}" requires a standalone Character`);
+    } else if (selectedRelic.mageOnly && !charInfo.isMage) {
+      unitErrors.push(`"${selectedRelic.name}" can only be carried by a Mage-lord or Magic-user`);
     }
   }
 
@@ -538,7 +539,7 @@ export function decodeArmyFromShareHash(hash) {
           company: PROFILE_MAP[row[1]] ? row[1] : 'Formed company',
           racial: TRAIT_MAP[row[2]] ? row[2] : '',
           traits: Array.isArray(row[3]) ? row[3].filter(t => TRAIT_MAP[t]).slice(0, 3) : [],
-          relic: RELIC_MAP[row[4]] ? row[4] : '',
+          relic: PROFILE_MAP[row[1]]?.category === 'character' && RELIC_MAP[row[4]] ? row[4] : '',
           bases: Math.max(0, parseInt(row[5], 10) || 0),
           spells: cleanSpells,
           notes: String(row[7] || ''),

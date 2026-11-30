@@ -585,7 +585,7 @@ export const RELICS = [
     cost: 8,
     mods: {},
     mageOnly: false,
-    description: 'The character may reroll one failed rally die per turn.'
+    description: 'Standalone Characters only. The character may reroll one failed rally die per turn.'
   },
   {
     id: 'Blade of Unsurpassable Power',
@@ -593,7 +593,7 @@ export const RELICS = [
     cost: 5,
     mods: { mel: 1 },
     mageOnly: false,
-    description: 'The character (and any unit they are attached to) receives +1 attack die in melee. If carried by a Rogue, the character still rolls three dice when duelling, but chooses any two of the results as its attack.'
+    description: 'Standalone Characters only. The character (and any unit they are attached to) receives +1 attack die in melee. If carried by a Rogue, the character still rolls three dice when duelling, but chooses any two of the results as its attack.'
   },
   {
     id: 'Drab Cloak of Expediency',
@@ -601,7 +601,7 @@ export const RELICS = [
     cost: 10,
     mods: {},
     mageOnly: false,
-    description: 'If the character is killed or scatters, the owning player rolls 1d6. On a 4+ they managed to disguise themselves and escape. The character must be moved 2bw away from the site of the melee immediately.'
+    description: 'Standalone Characters only. If the character is killed or scatters, the owning player rolls 1d6. On a 4+ they managed to disguise themselves and escape. The character must be moved 2bw away from the site of the melee immediately.'
   },
   {
     id: 'Familiar',
@@ -609,7 +609,7 @@ export const RELICS = [
     cost: 20,
     mods: {},
     mageOnly: true,
-    description: 'A Mage-lord or Magic-user with a familiar may cast a spell and carry out another eligible action during the activation phase. The spell and action may be made in any order, however, the spell will suffer a -1 modifier against the difficulty roll/s.'
+    description: 'Standalone Mage-lords or Magic-users only. A Mage-lord or Magic-user with a familiar may cast a spell and carry out another eligible action during the activation phase. The spell and action may be made in any order, however, the spell will suffer a -1 modifier against the difficulty roll/s.'
   },
   {
     id: 'Haughty Helm of Reassurance',
@@ -617,7 +617,7 @@ export const RELICS = [
     cost: 12,
     mods: {},
     mageOnly: false,
-    description: 'Any unit the character attaches to gains the Proud trait.'
+    description: 'Standalone Characters only. Any unit the character attaches to gains the Proud trait.'
   },
   {
     id: "Lion's Roar Talisman",
@@ -625,7 +625,7 @@ export const RELICS = [
     cost: 8,
     mods: { com: 1 },
     mageOnly: false,
-    description: 'The character gains +1bw command radius.'
+    description: 'Standalone Characters only. The character gains +1bw command radius.'
   },
   {
     id: "Martyr's Ring of Retribution",
@@ -633,7 +633,7 @@ export const RELICS = [
     cost: 10,
     mods: {},
     mageOnly: false,
-    description: 'If the character is killed or scatters in melee, one randomly determined enemy character within 1bw is automatically killed on a 1d6 roll of 4+.'
+    description: 'Standalone Characters only. If the character is killed or scatters in melee, one randomly determined enemy character within 1bw is automatically killed on a 1d6 roll of 4+.'
   },
   {
     id: 'Mystical Tome of Revelation',
@@ -641,7 +641,7 @@ export const RELICS = [
     cost: 12,
     mods: {},
     mageOnly: true,
-    description: 'A Mage-lord or Magic-user gains one additional spell choice.'
+    description: 'Standalone Mage-lords or Magic-users only. A Mage-lord or Magic-user gains one additional spell choice.'
   },
   {
     id: "Navigator's Map of Wayfinding",
@@ -649,7 +649,7 @@ export const RELICS = [
     cost: 8,
     mods: {},
     mageOnly: false,
-    description: 'Any unit the character is attached to may ignore all Movement penalties conferred by terrain.'
+    description: 'Standalone Characters only. Any unit the character is attached to may ignore all Movement penalties conferred by terrain.'
   },
   {
     id: 'Phoenix Bow of Precision',
@@ -657,7 +657,7 @@ export const RELICS = [
     cost: 15,
     mods: {},
     mageOnly: false,
-    description: 'The character receives a shooting attack with a 5bw range which can only be used against other characters. Requires line of sight to the target (or host company). Normal targeting priority rules do not apply. Any unmodified roll of 6 causes the character to lose 1 Resolve.'
+    description: 'Standalone Characters only. The character receives a shooting attack with a 5bw range which can only be used against other characters. Requires line of sight to the target (or host company). Normal targeting priority rules do not apply. Any unmodified roll of 6 causes the character to lose 1 Resolve.'
   },
   {
     id: 'Shadowy Cloak of Stealth',
@@ -665,7 +665,7 @@ export const RELICS = [
     cost: 5,
     mods: {},
     mageOnly: false,
-    description: 'When unattached, the character may never be targeted during shooting.'
+    description: 'Standalone Characters only. When unattached, the character may never be targeted during shooting.'
   },
   {
     id: 'Titanic Diadem of Foresight',
@@ -673,7 +673,7 @@ export const RELICS = [
     cost: 12,
     mods: {},
     mageOnly: false,
-    description: 'If the character, or unit they are attached to, is charged, they may interrupt the opponent’s turn and take their action first if they have not already activated this turn. The same character may still be activated normally later in the Action Phase.'
+    description: 'Standalone Characters only. If the character, or unit they are attached to, is charged, they may interrupt the opponent’s turn and take their action first if they have not already activated this turn. The same character may still be activated normally later in the Action Phase.'
   },
   {
     id: 'Wicked Blade of Piercing',
@@ -681,7 +681,7 @@ export const RELICS = [
     cost: 8,
     mods: {},
     mageOnly: false,
-    description: 'If the character fights a duel, their opponent’s Defence is fixed at 5+.'
+    description: 'Standalone Characters only. If the character fights a duel, their opponent’s Defence is fixed at 5+.'
   },
   {
     id: 'Winged Boots of Alacrity',
@@ -689,7 +689,7 @@ export const RELICS = [
     cost: 5,
     mods: { mov: 2 },
     mageOnly: false,
-    description: 'The character’s Move value is increased to 6bw (+2 Move).'
+    description: 'Standalone Characters only. The character’s Move value is increased to 6bw (+2 Move).'
   }
 ];
 

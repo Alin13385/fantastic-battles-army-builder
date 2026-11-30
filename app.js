@@ -15,7 +15,7 @@ import {
   SPELL_MAP,
   INCOMPATIBILITY_MAP,
   PRESET_ARMIES
-} from './data.js?v=11';
+} from './data.js?v=13';
 
 import {
   generateId,
@@ -28,7 +28,7 @@ import {
   exportArmyText,
   encodeArmyToShareHash,
   decodeArmyFromShareHash
-} from './engine.js?v=11';
+} from './engine.js?v=13';
 
 import {
   renderBattleModeHtml,
@@ -36,23 +36,23 @@ import {
   renderPregameModalHtml,
   handlePregameAction,
   buildPrintCardsHtml
-} from './battle.js?v=11';
+} from './battle.js?v=13';
 
 import {
   UNIT_ICONS,
   UNIT_ICON_MAP,
   detectUnitIconId,
   renderUnitIconHtml
-} from './icons.js?v=11';
+} from './icons.js?v=13';
 
-import { renderComparisonHtml } from './compare.js?v=11';
+import { renderComparisonHtml } from './compare.js?v=13';
 
 import {
   renderTerrainCompendiumHtml,
   renderTerrainModalHtml,
   handleTerrainClick,
   handleTerrainChange
-} from './terrain.js?v=11';
+} from './terrain.js?v=13';
 
 const STORAGE_KEY = 'fb_army_builder_v1';
 const CUSTOM_PRESETS_KEY = 'fb_custom_presets_v1';
@@ -165,6 +165,29 @@ function getCurrentArmy() {
   return state.armies.find(a => a.id === state.currentArmyId) || state.armies[0] || null;
 }
 
+function sanitizeUnitRelic(unit) {
+  return {
+    ...unit,
+    relic: PROFILE_MAP[unit.company]?.category === 'character' && RELIC_MAP[unit.relic]
+      ? unit.relic
+      : ''
+  };
+}
+
+function sanitizePresetRelics(preset) {
+  return {
+    ...preset,
+    units: Array.isArray(preset.units) ? preset.units.map(sanitizeUnitRelic) : []
+  };
+}
+
+function sanitizeArmyRelics(army) {
+  return {
+    ...army,
+    units: Array.isArray(army.units) ? army.units.map(sanitizeUnitRelic) : []
+  };
+}
+
 function formatTraitModsShort(trait) {
   const parts = [];
   const m = trait.mods || {};
@@ -225,7 +248,7 @@ function createArmyFromPreset(preset, withStarterSelection = false) {
         horde: Boolean(u.horde),
         bases: start.bases ?? (typeof u.bases === 'number' ? u.bases : 0)
       };
-    })
+    }).map(sanitizeUnitRelic)
   };
 }
 
@@ -305,7 +328,7 @@ function loadState() {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && Array.isArray(parsed.armies) && parsed.armies.length > 0) {
-        state.armies = parsed.armies;
+        state.armies = parsed.armies.map(sanitizeArmyRelics);
         state.currentArmyId = parsed.currentArmyId || parsed.armies[0].id;
       }
     }
@@ -318,7 +341,8 @@ function loadState() {
     if (rawPresets) {
       const parsedPresets = JSON.parse(rawPresets);
       if (Array.isArray(parsedPresets)) {
-        state.customPresets = parsedPresets;
+        state.customPresets = parsedPresets.map(sanitizePresetRelics);
+        saveCustomPresets();
       }
     }
   } catch {
@@ -1099,10 +1123,10 @@ function renderEditor() {
   const relicHint = document.getElementById('relicHint');
   const relicDesc = document.getElementById('relicDescriptionBox');
 
-  if (!calc.charInfo.isCharacter) {
+  if (!calc.charInfo.isStandaloneCharacter) {
     relicSel.disabled = true;
-    relicSel.innerHTML = '<option value="">Relics require a Character or Character-company</option>';
-    relicHint.textContent = 'Select a Character profile or add a Character (...) trait to equip a relic';
+    relicSel.innerHTML = '<option value="">Relics require a standalone Character</option>';
+    relicHint.textContent = 'Relics are available to standalone Characters only';
     relicDesc.textContent = '';
   } else {
     relicSel.disabled = false;
@@ -1236,9 +1260,9 @@ function commitUnitDraft(addAnother = false) {
     bases: Math.max(0, parseInt(draft.bases, 10) || 0)
   };
 
-  // Preserve relic only if unit is a character / character-company
+  // Preserve relics only for standalone Characters.
   const tempCalc = computeUnit({ ...cleanUnit, relic: draft.relic });
-  if (tempCalc.charInfo.isCharacter && draft.relic) {
+  if (tempCalc.charInfo.isStandaloneCharacter && draft.relic) {
     const relicObj = RELIC_MAP[draft.relic];
     if (!relicObj?.mageOnly || tempCalc.charInfo.isMage) {
       cleanUnit.relic = draft.relic;
@@ -2477,6 +2501,10 @@ function bindEvents() {
     if (!btn || !state.editor.draft) return;
     state.editor.draft.company = btn.dataset.profileId;
     const prof = PROFILE_MAP[btn.dataset.profileId];
+    if (prof?.category !== 'character') {
+      state.editor.draft.relic = '';
+      state.editor.draft.attachedTo = '';
+    }
     if (prof && !prof.allowTraits) {
       state.editor.draft.racial = '';
       state.editor.draft.traits = ['', '', ''];
@@ -2907,7 +2935,7 @@ function bindEvents() {
               company: PROFILE_MAP[u.company] ? u.company : 'Formed company',
               racial: TRAIT_MAP[u.racial] ? u.racial : '',
               traits: Array.isArray(u.traits) ? u.traits.filter(t => TRAIT_MAP[t]).slice(0, 3) : [],
-              relic: RELIC_MAP[u.relic] ? u.relic : '',
+              relic: PROFILE_MAP[u.company]?.category === 'character' && RELIC_MAP[u.relic] ? u.relic : '',
               icon: u.icon && UNIT_ICON_MAP[u.icon] ? u.icon : '',
               spells: cleanSpells,
               notes: String(u.notes || ''),
@@ -2926,7 +2954,11 @@ function bindEvents() {
           if (Array.isArray(data.customPresets)) {
             for (const p of data.customPresets) {
               if (p && p.name && Array.isArray(p.units)) {
-                state.customPresets.unshift({ ...p, id: 'custom_' + generateId(), category: 'custom' });
+                state.customPresets.unshift({
+                  ...sanitizePresetRelics(p),
+                  id: 'custom_' + generateId(),
+                  category: 'custom'
+                });
                 presetAdded++;
               }
             }

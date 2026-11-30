@@ -4,15 +4,15 @@ import {
   TRAIT_MAP,
   RELIC_MAP,
   SPELL_MAP
-} from './data.js?v=11';
+} from './data.js?v=13';
 
 import {
   computeArmy,
   formatShooting,
   formatDefence
-} from './engine.js?v=11';
+} from './engine.js?v=13';
 
-import { renderUnitIconHtml } from './icons.js?v=11';
+import { renderUnitIconHtml } from './icons.js?v=13';
 
 const BATTLE_STORAGE_KEY = 'fb_battle_state_v1';
 
