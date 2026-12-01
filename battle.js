@@ -4,15 +4,15 @@ import {
   TRAIT_MAP,
   RELIC_MAP,
   SPELL_MAP
-} from './data.js?v=14';
+} from './data.js?v=15';
 
 import {
   computeArmy,
   formatShooting,
   formatDefence
-} from './engine.js?v=14';
+} from './engine.js?v=15';
 
-import { renderUnitIconHtml } from './icons.js?v=14';
+import { renderUnitIconHtml } from './icons.js?v=15';
 
 const BATTLE_STORAGE_KEY = 'fb_battle_state_v1';
 
@@ -27,6 +27,25 @@ function escapeHtml(str) {
 
 function rollD6() {
   return Math.floor(Math.random() * 6) + 1;
+}
+
+function rollMishap(mod, calc) {
+  let dice = [rollD6(), rollD6()];
+  let rerolled = false;
+  const total = () => dice[0] + dice[1] + mod;
+  const hasArtillery = calc.traits.includes('Artillery') || calc.traits.includes('Artillery (indirect)');
+  if (hasArtillery && (total() === 5 || total() === 6)) {
+    dice = [rollD6(), rollD6()];
+    rerolled = true;
+  }
+  return { dice, rerolled };
+}
+
+function getMishapModifier(calc, hasAttachedCharacter, hasQuartermaster) {
+  return (hasQuartermaster ? 1 : 0) +
+    (hasAttachedCharacter ? 1 : 0) +
+    (calc.traits.includes('Reliable') ? 1 : 0) -
+    (calc.traits.includes('Unreliable') ? 1 : 0);
 }
 
 function loadAllBattleStates() {
@@ -55,11 +74,15 @@ export function getBattleState(army) {
       turn: 1,
       instances: {},
       prophesyDice: [],
-      pregame: { attackerRoll: null, mishaps: {}, stimulants: {} }
+      pregame: { attackerRoll: null, mishaps: {}, mishapVersion: 2, stimulants: {} }
     };
   }
   if (!bs.instances) bs.instances = {};
-  if (!bs.pregame) bs.pregame = { attackerRoll: null, mishaps: {}, stimulants: {} };
+  if (!bs.pregame) bs.pregame = { attackerRoll: null, mishaps: {}, mishapVersion: 2, stimulants: {} };
+  if (bs.pregame.mishapVersion !== 2) {
+    bs.pregame.mishaps = {};
+    bs.pregame.mishapVersion = 2;
+  }
   if (!Array.isArray(bs.prophesyDice)) bs.prophesyDice = [];
 
   // Sync instances with active units (# bases > 0)
@@ -117,17 +140,36 @@ function getStimulantsLabel(roll) {
   return `Rolled ${roll}: Gains Berserk & Proud`;
 }
 
-function getMishapOutcome(raw, mod, isImpulsive) {
-  const total = raw + mod;
-  if (total <= 1) {
-    return isImpulsive
-      ? { label: 'Enthusiastic (Impulsive)', cls: 'warn', detail: 'Late converted to Enthusiastic by Impulsive' }
-      : { label: 'Late / Delayed', cls: 'danger', detail: `Total ${total} (roll ${raw}${mod >= 0 ? `+${mod}` : mod})` };
+function getMishapOutcome(total, calc) {
+  if (total <= 2) {
+    if (calc.isHorde) {
+      return { label: 'Desertion (Horde)', cls: 'danger', detail: `All companies remain; suffer -2 Resolve per company (${calc.bases} companies).` };
+    }
+    return calc.bases > 1
+      ? { label: 'Desertion', cls: 'danger', detail: 'Remove 1 company from this group.' }
+      : { label: 'Desertion', cls: 'danger', detail: 'This single company suffers -2 Resolve.' };
   }
-  if (total >= 6) {
-    return { label: 'Enthusiastic / Early', cls: 'ok', detail: `Total ${total} (roll ${raw}${mod >= 0 ? `+${mod}` : mod})` };
+  if (total <= 4) {
+    return { label: 'Disease', cls: 'danger', detail: `Suffer -1 Resolve per company (${calc.bases}); Resolve can be restored later via Rally or Bless.` };
   }
-  return { label: 'Ready / On Time', cls: 'ok', detail: `Total ${total} (roll ${raw}${mod >= 0 ? `+${mod}` : mod})` };
+  if (total === 5) {
+    return {
+      label: 'Enthusiastic',
+      cls: 'warn',
+      detail: 'Redeploy 1d3+1bw directly forward. If placement would be off-table, in impassable terrain, or on another unit, deploy as close as possible.'
+    };
+  }
+  if (total === 6) {
+    const impulsive = calc.traits.includes('Impulsive');
+    return {
+      label: impulsive ? 'Enthusiastic (Impulsive)' : 'Late',
+      cls: 'warn',
+      detail: impulsive
+        ? 'Impulsive treats Late as Enthusiastic: redeploy 1d3+1bw directly forward. If placement would be off-table, in impassable terrain, or on another unit, deploy as close as possible.'
+        : 'Redeploy 1d3+1bw directly to the rear. If placement would be off-table, in impassable terrain, or on another unit, deploy as close as possible.'
+    };
+  }
+  return { label: 'Ready and able', cls: 'ok', detail: 'Mustered in the correct location; no effect.' };
 }
 
 // ============================================================================
@@ -447,22 +489,29 @@ export function renderPregameModalHtml(army) {
   const activeCompanies = summary.computedUnits.filter(x => x.calc.bases > 0 && x.calc.isCompany);
   const hasScouts = summary.strategies.some(s => s.id === 'Scouts');
   const hasQuartermaster = summary.strategies.some(s => s.id === 'Quartermaster');
+  const attachedCharacterHosts = new Set(summary.computedUnits
+    .filter(x => x.calc.bases > 0 && x.calc.charInfo.isStandaloneCharacter && x.unit.attachedTo)
+    .map(x => x.unit.attachedTo));
 
   const att = bs.pregame.attackerRoll;
   const attBonus = hasScouts ? 2 : 0;
 
   // Mishaps rows
   const mishapRows = activeCompanies.map(({ unit, calc }) => {
-    let mod = hasQuartermaster ? 1 : 0;
+    const hasAttachedCharacter = attachedCharacterHosts.has(unit.id);
+    const mod = getMishapModifier(calc, hasAttachedCharacter, hasQuartermaster);
     const modNotes = [];
     if (hasQuartermaster) modNotes.push('+1 Quartermaster');
-    if (calc.traits.includes('Reliable')) { mod += 1; modNotes.push('+1 Reliable'); }
-    if (calc.traits.includes('Unreliable')) { mod -= 1; modNotes.push('-1 Unreliable'); }
+    if (hasAttachedCharacter) modNotes.push('+1 attached character');
+    if (calc.traits.includes('Reliable')) modNotes.push('+1 Reliable');
+    if (calc.traits.includes('Unreliable')) modNotes.push('-1 Unreliable');
     const isImpulsive = calc.traits.includes('Impulsive');
     if (isImpulsive) modNotes.push('Impulsive');
 
     const rolled = bs.pregame.mishaps[unit.id];
-    const outcome = rolled ? getMishapOutcome(rolled, mod, isImpulsive) : null;
+    const raw = rolled ? rolled.dice[0] + rolled.dice[1] : null;
+    const total = rolled ? raw + mod : null;
+    const outcome = rolled ? getMishapOutcome(total, calc) : null;
 
     return `
       <div class="pregame-row">
@@ -472,8 +521,8 @@ export function renderPregameModalHtml(army) {
           <div style="font-size:11.5px; color:var(--text-muted);">${modNotes.length ? escapeHtml(modNotes.join(' · ')) : 'No modifiers'}</div>
         </div>
         <div style="display:flex; align-items:center; gap:8px;">
-          ${outcome ? `<span class="status-badge ${outcome.cls}" title="${escapeHtml(outcome.detail)}">${escapeHtml(outcome.label)} (${rolled}${mod ? (mod > 0 ? `+${mod}` : mod) : ''})</span>` : '<span style="font-size:12px; color:var(--text-muted);">—</span>'}
-          <button type="button" class="btn btn-sm" data-pregame-action="roll-mishap" data-unit-id="${escapeHtml(unit.id)}">Roll 1d6</button>
+          ${outcome ? `<span class="status-badge ${outcome.cls}" title="${escapeHtml(outcome.detail)}">${escapeHtml(outcome.label)} (${rolled.dice.join('+')}${mod ? (mod > 0 ? `+${mod}` : mod) : ''}=${total})${rolled.rerolled ? ' [rerolled]' : ''}</span>` : '<span style="font-size:12px; color:var(--text-muted);">—</span>'}
+          <button type="button" class="btn btn-sm" data-pregame-action="roll-mishap" data-unit-id="${escapeHtml(unit.id)}">Roll 2d6</button>
         </div>
       </div>
     `;
@@ -545,12 +594,23 @@ export function renderPregameModalHtml(army) {
       <div class="pregame-section-head">
         <div>
           <strong>Pre-Game Mishaps</strong>
-          <span style="font-size:12px; color:var(--text-muted); margin-left:6px;">${hasQuartermaster ? 'Quartermaster active (+1 all units)' : '1d6 per company'}</span>
+          <span style="font-size:12px; color:var(--text-muted); margin-left:6px;">2d6 per unit, after deployment and before Turn 1${hasQuartermaster ? ' · Quartermaster +1' : ''}</span>
         </div>
-        <button type="button" class="btn btn-sm btn-primary" data-pregame-action="roll-all-mishaps" ${activeCompanies.length === 0 ? 'disabled' : ''}>Roll All Companies</button>
+        <button type="button" class="btn btn-sm btn-primary" data-pregame-action="roll-all-mishaps" ${activeCompanies.length === 0 ? 'disabled' : ''}>Roll All Units</button>
+      </div>
+      <div style="font-size:12px; color:var(--text-muted); margin:0 0 8px;">
+        Roll only for units; do not roll for unattached characters. Modifiers: +1 for one or more attached characters, +1 Reliable, -1 Unreliable, and +1 to all units for Quartermaster.
+      </div>
+      <div style="font-size:12px; line-height:1.55; margin:0 0 8px;">
+        <strong>2d6 results:</strong>
+        1–2 Desertion — groups remove 1 company; a single company suffers -2 Resolve; a Horde keeps all companies and suffers -2 Resolve per company.
+        3–4 Disease — -1 Resolve per company (restorable via Rally or Bless).
+        5 Enthusiastic — redeploy 1d3+1bw directly forward.
+        6 Late — redeploy 1d3+1bw directly to the rear; Impulsive treats this as Enthusiastic.
+        7+ Ready and able — no effect.
+        For Enthusiastic/Late, if placement would be off-table, in impassable terrain, or on another unit, deploy as close as possible. Artillery and Artillery (indirect) reroll a modified total of 5 or 6.
       </div>
       ${activeCompanies.length > 0 ? mishapRows : '<div style="font-size:12.5px; color:var(--text-muted);">No active companies (# Bases &gt; 0) in roster.</div>'}
-      ${activeCompanies.some(x => x.calc.isHorde) ? '<div style="font-size:12px; color:var(--text-muted); margin-top:6px;"><strong>Horde Desertion:</strong> No company is removed; the unit suffers -2 Resolve per company.</div>' : ''}
     </div>
 
     ${stimHtml}
@@ -563,14 +623,23 @@ export function handlePregameAction(army, btn) {
   const bs = getBattleState(army);
   const summary = computeArmy(army);
   const activeCompanies = summary.computedUnits.filter(x => x.calc.bases > 0 && x.calc.isCompany);
+  const hasQuartermaster = summary.strategies.some(s => s.id === 'Quartermaster');
+  const attachedCharacterHosts = new Set(summary.computedUnits
+    .filter(x => x.calc.bases > 0 && x.calc.charInfo.isStandaloneCharacter && x.unit.attachedTo)
+    .map(x => x.unit.attachedTo));
 
   if (action === 'roll-attacker') {
     bs.pregame.attackerRoll = rollD6();
   } else if (action === 'roll-mishap') {
-    bs.pregame.mishaps[btn.dataset.unitId] = rollD6();
+    const entry = summary.computedUnits.find(x => x.unit.id === btn.dataset.unitId && x.calc.isCompany && x.calc.bases > 0);
+    if (entry) {
+      const mod = getMishapModifier(entry.calc, attachedCharacterHosts.has(entry.unit.id), hasQuartermaster);
+      bs.pregame.mishaps[entry.unit.id] = rollMishap(mod, entry.calc);
+    }
   } else if (action === 'roll-all-mishaps') {
-    for (const { unit } of activeCompanies) {
-      bs.pregame.mishaps[unit.id] = rollD6();
+    for (const { unit, calc } of activeCompanies) {
+      const mod = getMishapModifier(calc, attachedCharacterHosts.has(unit.id), hasQuartermaster);
+      bs.pregame.mishaps[unit.id] = rollMishap(mod, calc);
     }
   } else if (action === 'roll-stim') {
     const uid = btn.dataset.unitId;
