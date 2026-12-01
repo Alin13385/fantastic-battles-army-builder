@@ -4,15 +4,15 @@ import {
   TRAIT_MAP,
   RELIC_MAP,
   SPELL_MAP
-} from './data.js?v=17';
+} from './data.js?v=18';
 
 import {
   computeArmy,
   formatShooting,
   formatDefence
-} from './engine.js?v=17';
+} from './engine.js?v=18';
 
-import { renderUnitIconHtml } from './icons.js?v=17';
+import { renderUnitIconHtml } from './icons.js?v=18';
 
 const BATTLE_STORAGE_KEY = 'fb_battle_state_v1';
 
@@ -145,6 +145,12 @@ function applyMishapEffect(bs, unit, calc, result, total) {
     for (let i = 1; i <= unitState.activeCompanies; i++) reduceResolve(i, 1);
     applied.badge = 'Mishap: Disease (-1 Res/co.)';
     applied.kind = 'disease';
+  } else if (total === 5 || (total === 6 && calc.traits.includes('Impulsive'))) {
+    applied.badge = 'Mishap: Enthusiastic (+1d3+1bw)';
+    applied.kind = 'enthusiastic';
+  } else if (total === 6) {
+    applied.badge = 'Mishap: Late (-1d3+1bw)';
+    applied.kind = 'late';
   }
 
   unitState.appliedMishap = applied;
@@ -166,10 +172,12 @@ function syncMishapEffects(bs, summary) {
     }
     const resultKey = mishapResultKey(result);
     if (unitState.appliedMishap.resultKey === resultKey) {
-      if (!unitState.appliedMishap.kind && unitState.appliedMishap.badge?.startsWith('Mishap: Desertion')) {
-        unitState.appliedMishap.kind = 'desertion';
-      } else if (!unitState.appliedMishap.kind && unitState.appliedMishap.badge?.startsWith('Mishap: Disease')) {
-        unitState.appliedMishap.kind = 'disease';
+      const mod = getMishapModifier(calc, attachedCharacterHosts.has(unit.id), hasQuartermaster);
+      const total = Number.isFinite(result.selectedTotal)
+        ? result.selectedTotal
+        : result.dice[0] + result.dice[1] + mod;
+      if (!unitState.appliedMishap.kind && getMishapOutcome(total, calc).kind !== 'ready') {
+        applyMishapEffect(bs, unit, calc, result, total);
       }
       continue;
     }
@@ -263,19 +271,19 @@ function getStimulantsLabel(roll) {
 function getMishapOutcome(total, calc) {
   if (total <= 2) {
     if (calc.isHorde) {
-      return { label: 'Desertion (Horde)', cls: 'danger', detail: `All companies remain; suffer -2 Resolve per company (${calc.bases} companies).` };
+      return { label: 'Desertion (Horde)', kind: 'desertion', detail: `All companies remain; suffer -2 Resolve per company (${calc.bases} companies).` };
     }
     return calc.bases > 1
-      ? { label: 'Desertion', cls: 'danger', detail: 'Remove 1 company from this group.' }
-      : { label: 'Desertion', cls: 'danger', detail: 'This single company suffers -2 Resolve.' };
+      ? { label: 'Desertion', kind: 'desertion', detail: 'Remove 1 company from this group.' }
+      : { label: 'Desertion', kind: 'desertion', detail: 'This single company suffers -2 Resolve.' };
   }
   if (total <= 4) {
-    return { label: 'Disease', cls: 'danger', detail: `Suffer -1 Resolve per company (${calc.bases}); Resolve can be restored later via Rally or Bless.` };
+    return { label: 'Disease', kind: 'disease', detail: `Suffer -1 Resolve per company (${calc.bases}); Resolve can be restored later via Rally or Bless.` };
   }
   if (total === 5) {
     return {
       label: 'Enthusiastic',
-      cls: 'warn',
+      kind: 'enthusiastic',
       detail: 'Redeploy 1d3+1bw directly forward. If placement would be off-table, in impassable terrain, or on another unit, deploy as close as possible.'
     };
   }
@@ -283,13 +291,13 @@ function getMishapOutcome(total, calc) {
     const impulsive = calc.traits.includes('Impulsive');
     return {
       label: impulsive ? 'Enthusiastic (Impulsive)' : 'Late',
-      cls: 'warn',
+      kind: impulsive ? 'enthusiastic' : 'late',
       detail: impulsive
         ? 'Impulsive treats Late as Enthusiastic: redeploy 1d3+1bw directly forward. If placement would be off-table, in impassable terrain, or on another unit, deploy as close as possible.'
         : 'Redeploy 1d3+1bw directly to the rear. If placement would be off-table, in impassable terrain, or on another unit, deploy as close as possible.'
     };
   }
-  return { label: 'Ready and able', cls: 'ok', detail: 'Mustered in the correct location; no effect.' };
+  return { label: 'Ready and able', kind: 'ready', detail: 'Mustered in the correct location; no effect.' };
 }
 
 function selectedMishapTotal(result) {
@@ -667,7 +675,7 @@ export function renderPregameModalHtml(army) {
             <option value="6" ${selectedTotal === 6 ? 'selected' : ''}>6 Late</option>
             <option value="7" ${selectedTotal === 7 ? 'selected' : ''}>7+ Ready and able</option>
           </select>
-          ${outcome ? `<span class="status-badge ${outcome.cls}" title="${escapeHtml(outcome.detail)}">${escapeHtml(outcome.label)} (${selectedTotal !== null ? 'selected' : `${rolled.dice.join('+')}${mod ? (mod > 0 ? `+${mod}` : mod) : ''}=${total}`})${rolled.rerolled ? ' [rerolled]' : ''}</span>` : '<span style="font-size:12px; color:var(--text-muted);">—</span>'}
+          ${outcome ? `<span class="status-badge mishap-badge--${outcome.kind}" title="${escapeHtml(outcome.detail)}">${escapeHtml(outcome.label)} (${selectedTotal !== null ? 'selected' : `${rolled.dice.join('+')}${mod ? (mod > 0 ? `+${mod}` : mod) : ''}=${total}`})${rolled.rerolled ? ' [rerolled]' : ''}</span>` : '<span style="font-size:12px; color:var(--text-muted);">—</span>'}
           <button type="button" class="btn btn-sm" data-pregame-action="roll-mishap" data-unit-id="${escapeHtml(unit.id)}">Roll 2d6</button>
         </div>
       </div>
