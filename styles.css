@@ -2326,6 +2326,20 @@ button {
   background: var(--bg-surface-alt);
 }
 
+.battle-card.battle-card--desertion {
+  border-top-color: rgba(217, 56, 41, 0.65);
+  border-right-color: rgba(217, 56, 41, 0.65);
+  border-bottom-color: rgba(217, 56, 41, 0.65);
+  box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(217, 56, 41, 0.2), inset -1px 0 0 rgba(217, 56, 41, 0.2), inset 0 -1px 0 rgba(217, 56, 41, 0.2);
+}
+
+.battle-card.battle-card--disease {
+  border-top-color: rgba(212, 167, 24, 0.65);
+  border-right-color: rgba(212, 167, 24, 0.65);
+  border-bottom-color: rgba(212, 167, 24, 0.65);
+  box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(212, 167, 24, 0.2), inset -1px 0 0 rgba(212, 167, 24, 0.2), inset 0 -1px 0 rgba(212, 167, 24, 0.2);
+}
+
 .battle-card-top {
   display: flex;
   justify-content: space-between;
@@ -2379,6 +2393,20 @@ button {
   padding: 2px 7px;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-full);
+}
+
+.battle-badge.mishap-badge--desertion {
+  background: rgba(217, 56, 41, 0.24);
+  color: #ff857a;
+  border: 1px solid rgba(217, 56, 41, 0.65);
+  font-weight: 600;
+}
+
+.battle-badge.mishap-badge--disease {
+  background: rgba(212, 167, 24, 0.22);
+  color: #f3d266;
+  border: 1px solid rgba(212, 167, 24, 0.65);
+  font-weight: 600;
 }
 
 .res-pips-row {

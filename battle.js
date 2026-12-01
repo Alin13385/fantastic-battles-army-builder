@@ -4,15 +4,15 @@ import {
   TRAIT_MAP,
   RELIC_MAP,
   SPELL_MAP
-} from './data.js?v=16';
+} from './data.js?v=17';
 
 import {
   computeArmy,
   formatShooting,
   formatDefence
-} from './engine.js?v=16';
+} from './engine.js?v=17';
 
-import { renderUnitIconHtml } from './icons.js?v=16';
+import { renderUnitIconHtml } from './icons.js?v=17';
 
 const BATTLE_STORAGE_KEY = 'fb_battle_state_v1';
 
@@ -113,7 +113,8 @@ function applyMishapEffect(bs, unit, calc, result, total) {
     companiesLost: 0,
     resLost: 0,
     resByInstance: {},
-    badge: ''
+    badge: '',
+    kind: ''
   };
   const reduceResolve = (index, amount) => {
     const inst = bs.instances[`${unit.id}__${index}`];
@@ -128,18 +129,22 @@ function applyMishapEffect(bs, unit, calc, result, total) {
     if (calc.isHorde) {
       for (let i = 1; i <= unitState.activeCompanies; i++) reduceResolve(i, 2);
       applied.badge = 'Mishap: Desertion (-2 Res/co.)';
+      applied.kind = 'desertion';
     } else if (calc.bases > 1) {
       applied.companiesLost = 1;
       applied.resLost = calc.res;
       unitState.activeCompanies = Math.max(0, unitState.activeCompanies - 1);
       applied.badge = 'Mishap: Desertion (-1 co.)';
+      applied.kind = 'desertion';
     } else {
       reduceResolve(1, 2);
       applied.badge = 'Mishap: Desertion (-2 Res)';
+      applied.kind = 'desertion';
     }
   } else if (total <= 4) {
     for (let i = 1; i <= unitState.activeCompanies; i++) reduceResolve(i, 1);
     applied.badge = 'Mishap: Disease (-1 Res/co.)';
+    applied.kind = 'disease';
   }
 
   unitState.appliedMishap = applied;
@@ -160,7 +165,14 @@ function syncMishapEffects(bs, summary) {
       continue;
     }
     const resultKey = mishapResultKey(result);
-    if (unitState.appliedMishap.resultKey === resultKey) continue;
+    if (unitState.appliedMishap.resultKey === resultKey) {
+      if (!unitState.appliedMishap.kind && unitState.appliedMishap.badge?.startsWith('Mishap: Desertion')) {
+        unitState.appliedMishap.kind = 'desertion';
+      } else if (!unitState.appliedMishap.kind && unitState.appliedMishap.badge?.startsWith('Mishap: Disease')) {
+        unitState.appliedMishap.kind = 'disease';
+      }
+      continue;
+    }
     const mod = getMishapModifier(calc, attachedCharacterHosts.has(unit.id), hasQuartermaster);
     const total = Number.isFinite(result.selectedTotal)
       ? result.selectedTotal
@@ -362,6 +374,7 @@ export function renderBattleModeHtml(army) {
     const isChar = calc.charInfo.isCharacter;
     const label = calc.bases > 1 ? `${unit.name || calc.profile.name} #${baseIndex}` : (unit.name || calc.profile.name);
     const appliedMishap = calc.isCompany ? getUnitBattleState(bs, unit.id, calc.bases).appliedMishap : null;
+    const mishapType = appliedMishap?.kind;
 
     const hasReload = calc.traits.includes('Heavy missile weapons') || calc.traits.includes('Powerful missile weapons');
     const hasWarbeasts = calc.traits.includes('Warbeasts');
@@ -380,7 +393,7 @@ export function renderBattleModeHtml(army) {
     const attachedHost = unit.attachedTo && unitById[unit.attachedTo] ? unitById[unit.attachedTo].name : '';
 
     return `
-      <article class="battle-card ${isScattered ? 'is-scattered' : ''} ${inst.activated && !isScattered ? 'is-activated' : ''} ${isChar ? 'is-char' : ''}">
+      <article class="battle-card ${isScattered ? 'is-scattered' : ''} ${inst.activated && !isScattered ? 'is-activated' : ''} ${isChar ? 'is-char' : ''} ${mishapType ? `battle-card--${mishapType}` : ''}">
         <div class="battle-card-top">
           <div>
             <div class="unit-header-row" style="align-items:center;">
@@ -388,7 +401,7 @@ export function renderBattleModeHtml(army) {
               <h4 class="unit-name">${escapeHtml(label)}</h4>
               <span class="unit-profile-badge ${isChar ? 'is-char' : ''}">${escapeHtml(calc.profile.name)}</span>
               ${isScattered ? '<span class="battle-badge scattered">SCATTERED</span>' : ''}
-              ${appliedMishap?.badge ? `<span class="battle-badge mishap">${escapeHtml(appliedMishap.badge)}</span>` : ''}
+              ${appliedMishap?.badge ? `<span class="battle-badge mishap mishap-badge--${mishapType}">${escapeHtml(appliedMishap.badge)}</span>` : ''}
               ${attachedHost ? `<span class="rule-pill">Attached → ${escapeHtml(attachedHost)}</span>` : ''}
             </div>
             <div class="battle-mini-stats">
