@@ -15,7 +15,7 @@ import {
   SPELL_MAP,
   INCOMPATIBILITY_MAP,
   PRESET_ARMIES
-} from './data.js?v=15';
+} from './data.js?v=16';
 
 import {
   generateId,
@@ -28,7 +28,7 @@ import {
   exportArmyText,
   encodeArmyToShareHash,
   decodeArmyFromShareHash
-} from './engine.js?v=15';
+} from './engine.js?v=16';
 
 import {
   renderBattleModeHtml,
@@ -36,23 +36,23 @@ import {
   renderPregameModalHtml,
   handlePregameAction,
   buildPrintCardsHtml
-} from './battle.js?v=15';
+} from './battle.js?v=16';
 
 import {
   UNIT_ICONS,
   UNIT_ICON_MAP,
   detectUnitIconId,
   renderUnitIconHtml
-} from './icons.js?v=15';
+} from './icons.js?v=16';
 
-import { renderComparisonHtml } from './compare.js?v=15';
+import { renderComparisonHtml } from './compare.js?v=16';
 
 import {
   renderTerrainCompendiumHtml,
   renderTerrainModalHtml,
   handleTerrainClick,
   handleTerrainChange
-} from './terrain.js?v=15';
+} from './terrain.js?v=16';
 
 const STORAGE_KEY = 'fb_army_builder_v1';
 const CUSTOM_PRESETS_KEY = 'fb_custom_presets_v1';
@@ -2885,6 +2885,16 @@ function bindEvents() {
     const army = getCurrentArmy();
     if (!army) return;
     handlePregameAction(army, btn);
+    document.getElementById('pregameModalBody').innerHTML = renderPregameModalHtml(army);
+    if (state.viewMode === 'battle') renderAll();
+  });
+
+  document.getElementById('pregameModalBody').addEventListener('change', e => {
+    const select = e.target.closest('select[data-pregame-action]');
+    if (!select) return;
+    const army = getCurrentArmy();
+    if (!army) return;
+    handlePregameAction(army, select);
     document.getElementById('pregameModalBody').innerHTML = renderPregameModalHtml(army);
     if (state.viewMode === 'battle') renderAll();
   });

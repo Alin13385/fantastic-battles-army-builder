@@ -4,15 +4,15 @@ import {
   TRAIT_MAP,
   RELIC_MAP,
   SPELL_MAP
-} from './data.js?v=15';
+} from './data.js?v=16';
 
 import {
   computeArmy,
   formatShooting,
   formatDefence
-} from './engine.js?v=15';
+} from './engine.js?v=16';
 
-import { renderUnitIconHtml } from './icons.js?v=15';
+import { renderUnitIconHtml } from './icons.js?v=16';
 
 const BATTLE_STORAGE_KEY = 'fb_battle_state_v1';
 
@@ -64,6 +64,111 @@ function saveAllBattleStates(all) {
   }
 }
 
+function getUnitBattleState(bs, unitId, baseCount) {
+  if (!bs.unitStates || typeof bs.unitStates !== 'object') bs.unitStates = {};
+  let unitState = bs.unitStates[unitId];
+  if (!unitState || typeof unitState !== 'object') {
+    unitState = {
+      activeCompanies: baseCount,
+      appliedMishap: { companiesLost: 0, resLost: 0, resByInstance: {} }
+    };
+    bs.unitStates[unitId] = unitState;
+  }
+  if (!unitState.appliedMishap || typeof unitState.appliedMishap !== 'object') {
+    unitState.appliedMishap = { companiesLost: 0, resLost: 0, resByInstance: {} };
+  }
+  if (!unitState.appliedMishap.resByInstance || typeof unitState.appliedMishap.resByInstance !== 'object') {
+    unitState.appliedMishap.resByInstance = {};
+  }
+  const companiesLost = Math.max(0, parseInt(unitState.appliedMishap.companiesLost, 10) || 0);
+  unitState.activeCompanies = Math.max(0, baseCount - companiesLost);
+  return unitState;
+}
+
+function getActiveUnitCount(bs, unit, calc) {
+  return calc.isCompany ? getUnitBattleState(bs, unit.id, calc.bases).activeCompanies : calc.bases;
+}
+
+function mishapResultKey(result) {
+  if (Number.isFinite(result.selectedTotal)) return `selected:${result.selectedTotal}`;
+  return `rolled:${result.dice.join(',')}:${Boolean(result.rerolled)}`;
+}
+
+function revertMishapEffect(bs, unit, calc) {
+  const unitState = getUnitBattleState(bs, unit.id, calc.bases);
+  const applied = unitState.appliedMishap;
+  for (const [index, amount] of Object.entries(applied.resByInstance)) {
+    const inst = bs.instances[`${unit.id}__${index}`];
+    if (inst) inst.res = Math.min(calc.res, inst.res + amount);
+  }
+  unitState.activeCompanies = Math.min(calc.bases, unitState.activeCompanies + (applied.companiesLost || 0));
+  unitState.appliedMishap = { companiesLost: 0, resLost: 0, resByInstance: {} };
+}
+
+function applyMishapEffect(bs, unit, calc, result, total) {
+  const unitState = getUnitBattleState(bs, unit.id, calc.bases);
+  revertMishapEffect(bs, unit, calc);
+  const applied = {
+    resultKey: mishapResultKey(result),
+    companiesLost: 0,
+    resLost: 0,
+    resByInstance: {},
+    badge: ''
+  };
+  const reduceResolve = (index, amount) => {
+    const inst = bs.instances[`${unit.id}__${index}`];
+    if (!inst) return;
+    const loss = Math.min(inst.res, amount);
+    inst.res -= loss;
+    applied.resByInstance[index] = loss;
+    applied.resLost += loss;
+  };
+
+  if (total <= 2) {
+    if (calc.isHorde) {
+      for (let i = 1; i <= unitState.activeCompanies; i++) reduceResolve(i, 2);
+      applied.badge = 'Mishap: Desertion (-2 Res/co.)';
+    } else if (calc.bases > 1) {
+      applied.companiesLost = 1;
+      applied.resLost = calc.res;
+      unitState.activeCompanies = Math.max(0, unitState.activeCompanies - 1);
+      applied.badge = 'Mishap: Desertion (-1 co.)';
+    } else {
+      reduceResolve(1, 2);
+      applied.badge = 'Mishap: Desertion (-2 Res)';
+    }
+  } else if (total <= 4) {
+    for (let i = 1; i <= unitState.activeCompanies; i++) reduceResolve(i, 1);
+    applied.badge = 'Mishap: Disease (-1 Res/co.)';
+  }
+
+  unitState.appliedMishap = applied;
+}
+
+function syncMishapEffects(bs, summary) {
+  const hasQuartermaster = summary.strategies.some(s => s.id === 'Quartermaster');
+  const attachedCharacterHosts = new Set(summary.computedUnits
+    .filter(x => x.calc.bases > 0 && x.calc.charInfo.isStandaloneCharacter && x.unit.attachedTo)
+    .map(x => x.unit.attachedTo));
+
+  for (const { unit, calc } of summary.computedUnits) {
+    if (!calc.isCompany || calc.bases <= 0) continue;
+    const unitState = getUnitBattleState(bs, unit.id, calc.bases);
+    const result = bs.pregame.mishaps[unit.id];
+    if (!result) {
+      if (unitState.appliedMishap.resultKey) revertMishapEffect(bs, unit, calc);
+      continue;
+    }
+    const resultKey = mishapResultKey(result);
+    if (unitState.appliedMishap.resultKey === resultKey) continue;
+    const mod = getMishapModifier(calc, attachedCharacterHosts.has(unit.id), hasQuartermaster);
+    const total = Number.isFinite(result.selectedTotal)
+      ? result.selectedTotal
+      : result.dice[0] + result.dice[1] + mod;
+    applyMishapEffect(bs, unit, calc, result, total);
+  }
+}
+
 export function getBattleState(army) {
   const all = loadAllBattleStates();
   const summary = computeArmy(army);
@@ -79,6 +184,8 @@ export function getBattleState(army) {
   }
   if (!bs.instances) bs.instances = {};
   if (!bs.pregame) bs.pregame = { attackerRoll: null, mishaps: {}, mishapVersion: 2, stimulants: {} };
+  if (!bs.pregame.mishaps || typeof bs.pregame.mishaps !== 'object') bs.pregame.mishaps = {};
+  if (!bs.pregame.stimulants || typeof bs.pregame.stimulants !== 'object') bs.pregame.stimulants = {};
   if (bs.pregame.mishapVersion !== 2) {
     bs.pregame.mishaps = {};
     bs.pregame.mishapVersion = 2;
@@ -115,6 +222,7 @@ export function getBattleState(army) {
     if (!validKeys.has(k)) delete bs.instances[k];
   }
 
+  syncMishapEffects(bs, summary);
   all[army.id] = bs;
   saveAllBattleStates(all);
   return bs;
@@ -172,6 +280,10 @@ function getMishapOutcome(total, calc) {
   return { label: 'Ready and able', cls: 'ok', detail: 'Mustered in the correct location; no effect.' };
 }
 
+function selectedMishapTotal(result) {
+  return Number.isFinite(result?.selectedTotal) ? result.selectedTotal : null;
+}
+
 // ============================================================================
 // Battle Mode Renderer
 // ============================================================================
@@ -181,6 +293,11 @@ export function renderBattleModeHtml(army) {
   const bs = getBattleState(army);
   const active = summary.computedUnits.filter(x => x.calc.bases > 0);
   const unitById = Object.fromEntries((army.units || []).map(u => [u.id, u]));
+  const battleBreakPointCompanies = active.reduce((sum, { unit, calc }) => {
+    if (!calc.countsTowardBP) return sum;
+    return sum + getActiveUnitCount(bs, unit, calc);
+  }, 0);
+  const battleBreakPoint = battleBreakPointCompanies > 0 ? Math.floor(battleBreakPointCompanies / 2) + 1 : 0;
 
   if (active.length === 0) {
     return `
@@ -200,7 +317,8 @@ export function renderBattleModeHtml(army) {
   let totalProphesyLevels = 0;
 
   for (const { unit, calc } of active) {
-    for (let i = 1; i <= calc.bases; i++) {
+    const companyCount = getActiveUnitCount(bs, unit, calc);
+    for (let i = 1; i <= companyCount; i++) {
       const inst = bs.instances[`${unit.id}__${i}`];
       if (inst && inst.res <= 0) {
         scatteredTotal++;
@@ -208,11 +326,11 @@ export function renderBattleModeHtml(army) {
       }
     }
     const propSpell = calc.spells.find(s => s.id === 'Prophesy');
-    if (propSpell) totalProphesyLevels += propSpell.level * calc.bases;
+    if (propSpell) totalProphesyLevels += propSpell.level * companyCount;
   }
 
-  const isBroken = summary.breakPoint > 0 && scatteredBP >= summary.breakPoint;
-  const bpPct = summary.breakPoint > 0 ? Math.min(100, Math.round((scatteredBP / summary.breakPoint) * 100)) : 0;
+  const isBroken = battleBreakPoint > 0 && scatteredBP >= battleBreakPoint;
+  const bpPct = battleBreakPoint > 0 ? Math.min(100, Math.round((scatteredBP / battleBreakPoint) * 100)) : 0;
 
   // Prophesy Dice Tray HTML
   let prophesyHtml = '';
@@ -243,6 +361,7 @@ export function renderBattleModeHtml(army) {
     const isScattered = inst.res <= 0;
     const isChar = calc.charInfo.isCharacter;
     const label = calc.bases > 1 ? `${unit.name || calc.profile.name} #${baseIndex}` : (unit.name || calc.profile.name);
+    const appliedMishap = calc.isCompany ? getUnitBattleState(bs, unit.id, calc.bases).appliedMishap : null;
 
     const hasReload = calc.traits.includes('Heavy missile weapons') || calc.traits.includes('Powerful missile weapons');
     const hasWarbeasts = calc.traits.includes('Warbeasts');
@@ -269,6 +388,7 @@ export function renderBattleModeHtml(army) {
               <h4 class="unit-name">${escapeHtml(label)}</h4>
               <span class="unit-profile-badge ${isChar ? 'is-char' : ''}">${escapeHtml(calc.profile.name)}</span>
               ${isScattered ? '<span class="battle-badge scattered">SCATTERED</span>' : ''}
+              ${appliedMishap?.badge ? `<span class="battle-badge mishap">${escapeHtml(appliedMishap.badge)}</span>` : ''}
               ${attachedHost ? `<span class="rule-pill">Attached → ${escapeHtml(attachedHost)}</span>` : ''}
             </div>
             <div class="battle-mini-stats">
@@ -338,7 +458,8 @@ export function renderBattleModeHtml(army) {
   const charCards = [];
   const compCards = [];
   for (const item of active) {
-    for (let i = 1; i <= item.calc.bases; i++) {
+    const companyCount = getActiveUnitCount(bs, item.unit, item.calc);
+    for (let i = 1; i <= companyCount; i++) {
       const html = renderTrackerCard(item, i);
       if (item.calc.charInfo.isStandaloneCharacter) charCards.push(html);
       else compCards.push(html);
@@ -362,7 +483,7 @@ export function renderBattleModeHtml(army) {
           <div style="display:flex; justify-content:space-between; align-items:baseline; gap:12px;">
             <span class="kpi-label">Scattered vs. Break Point</span>
             <strong style="font-family:var(--font-mono); color:${isBroken ? 'var(--danger)' : 'var(--text-primary)'};">
-              ${scatteredBP} / ${summary.breakPoint} ${isBroken ? '— ARMY BROKEN!' : ''}
+              ${scatteredBP} / ${battleBreakPoint} ${isBroken ? '— ARMY BROKEN!' : ''}
             </strong>
           </div>
           <div class="points-bar-track" style="height:7px;">
@@ -417,11 +538,12 @@ export function handleBattleAction(army, btn) {
     return true;
   } else if (action === 'roll-prophesy') {
     const dice = [];
-    for (const { calc } of summary.computedUnits) {
+    for (const { unit, calc } of summary.computedUnits) {
       if (calc.bases <= 0) continue;
       const p = calc.spells.find(s => s.id === 'Prophesy');
       if (p) {
-        for (let n = 0; n < p.level * calc.bases; n++) {
+        const companyCount = getActiveUnitCount(bs, unit, calc);
+        for (let n = 0; n < p.level * companyCount; n++) {
           dice.push({ value: rollD6(), used: false });
         }
       }
@@ -510,8 +632,11 @@ export function renderPregameModalHtml(army) {
 
     const rolled = bs.pregame.mishaps[unit.id];
     const raw = rolled ? rolled.dice[0] + rolled.dice[1] : null;
-    const total = rolled ? raw + mod : null;
+    const total = rolled
+      ? (selectedMishapTotal(rolled) ?? raw + mod)
+      : null;
     const outcome = rolled ? getMishapOutcome(total, calc) : null;
+    const selectedTotal = selectedMishapTotal(rolled);
 
     return `
       <div class="pregame-row">
@@ -521,7 +646,15 @@ export function renderPregameModalHtml(army) {
           <div style="font-size:11.5px; color:var(--text-muted);">${modNotes.length ? escapeHtml(modNotes.join(' · ')) : 'No modifiers'}</div>
         </div>
         <div style="display:flex; align-items:center; gap:8px;">
-          ${outcome ? `<span class="status-badge ${outcome.cls}" title="${escapeHtml(outcome.detail)}">${escapeHtml(outcome.label)} (${rolled.dice.join('+')}${mod ? (mod > 0 ? `+${mod}` : mod) : ''}=${total})${rolled.rerolled ? ' [rerolled]' : ''}</span>` : '<span style="font-size:12px; color:var(--text-muted);">—</span>'}
+          <select class="select" style="width:auto; min-width:160px; padding:5px 8px;" data-pregame-action="select-mishap" data-unit-id="${escapeHtml(unit.id)}" aria-label="Select ${escapeHtml(unit.name || calc.profile.name)} Mishap result">
+            <option value="" ${selectedTotal === null ? 'selected' : ''}>Select result…</option>
+            <option value="2" ${selectedTotal === 2 ? 'selected' : ''}>1–2 Desertion</option>
+            <option value="4" ${selectedTotal === 4 ? 'selected' : ''}>3–4 Disease</option>
+            <option value="5" ${selectedTotal === 5 ? 'selected' : ''}>5 Enthusiastic</option>
+            <option value="6" ${selectedTotal === 6 ? 'selected' : ''}>6 Late</option>
+            <option value="7" ${selectedTotal === 7 ? 'selected' : ''}>7+ Ready and able</option>
+          </select>
+          ${outcome ? `<span class="status-badge ${outcome.cls}" title="${escapeHtml(outcome.detail)}">${escapeHtml(outcome.label)} (${selectedTotal !== null ? 'selected' : `${rolled.dice.join('+')}${mod ? (mod > 0 ? `+${mod}` : mod) : ''}=${total}`})${rolled.rerolled ? ' [rerolled]' : ''}</span>` : '<span style="font-size:12px; color:var(--text-muted);">—</span>'}
           <button type="button" class="btn btn-sm" data-pregame-action="roll-mishap" data-unit-id="${escapeHtml(unit.id)}">Roll 2d6</button>
         </div>
       </div>
@@ -555,10 +688,10 @@ export function renderPregameModalHtml(army) {
 
   // Prophesy section
   let totalProphesy = 0;
-  for (const { calc } of summary.computedUnits) {
+  for (const { unit, calc } of summary.computedUnits) {
     if (calc.bases <= 0) continue;
     const p = calc.spells.find(s => s.id === 'Prophesy');
-    if (p) totalProphesy += p.level * calc.bases;
+    if (p) totalProphesy += p.level * getActiveUnitCount(bs, unit, calc);
   }
   const propHtml = totalProphesy > 0 ? `
     <div class="pregame-section">
@@ -596,7 +729,10 @@ export function renderPregameModalHtml(army) {
           <strong>Pre-Game Mishaps</strong>
           <span style="font-size:12px; color:var(--text-muted); margin-left:6px;">2d6 per unit, after deployment and before Turn 1${hasQuartermaster ? ' · Quartermaster +1' : ''}</span>
         </div>
-        <button type="button" class="btn btn-sm btn-primary" data-pregame-action="roll-all-mishaps" ${activeCompanies.length === 0 ? 'disabled' : ''}>Roll All Units</button>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="btn btn-sm" data-pregame-action="reset-mishaps" ${Object.keys(bs.pregame.mishaps).length === 0 ? 'disabled' : ''}>Reset Mishaps</button>
+          <button type="button" class="btn btn-sm btn-primary" data-pregame-action="roll-all-mishaps" ${activeCompanies.length === 0 ? 'disabled' : ''}>Roll All Units</button>
+        </div>
       </div>
       <div style="font-size:12px; color:var(--text-muted); margin:0 0 8px;">
         Roll only for units; do not roll for unattached characters. Modifiers: +1 for one or more attached characters, +1 Reliable, -1 Unreliable, and +1 to all units for Quartermaster.
@@ -634,13 +770,38 @@ export function handlePregameAction(army, btn) {
     const entry = summary.computedUnits.find(x => x.unit.id === btn.dataset.unitId && x.calc.isCompany && x.calc.bases > 0);
     if (entry) {
       const mod = getMishapModifier(entry.calc, attachedCharacterHosts.has(entry.unit.id), hasQuartermaster);
-      bs.pregame.mishaps[entry.unit.id] = rollMishap(mod, entry.calc);
+      const result = rollMishap(mod, entry.calc);
+      bs.pregame.mishaps[entry.unit.id] = result;
+      applyMishapEffect(bs, entry.unit, entry.calc, result, result.dice[0] + result.dice[1] + mod);
+    }
+  } else if (action === 'select-mishap') {
+    const uid = btn.dataset.unitId;
+    const entry = summary.computedUnits.find(x => x.unit.id === uid && x.calc.isCompany && x.calc.bases > 0);
+    if (entry) {
+      if (btn.value === '') {
+        delete bs.pregame.mishaps[uid];
+        revertMishapEffect(bs, entry.unit, entry.calc);
+      } else {
+        const selectedTotal = Number(btn.value);
+        if ([2, 4, 5, 6, 7].includes(selectedTotal)) {
+          const result = { dice: [0, 0], rerolled: false, selectedTotal };
+          bs.pregame.mishaps[uid] = result;
+          applyMishapEffect(bs, entry.unit, entry.calc, result, selectedTotal);
+        }
+      }
     }
   } else if (action === 'roll-all-mishaps') {
     for (const { unit, calc } of activeCompanies) {
       const mod = getMishapModifier(calc, attachedCharacterHosts.has(unit.id), hasQuartermaster);
-      bs.pregame.mishaps[unit.id] = rollMishap(mod, calc);
+      const result = rollMishap(mod, calc);
+      bs.pregame.mishaps[unit.id] = result;
+      applyMishapEffect(bs, unit, calc, result, result.dice[0] + result.dice[1] + mod);
     }
+  } else if (action === 'reset-mishaps') {
+    for (const { unit, calc } of activeCompanies) {
+      revertMishapEffect(bs, unit, calc);
+    }
+    bs.pregame.mishaps = {};
   } else if (action === 'roll-stim') {
     const uid = btn.dataset.unitId;
     const r = rollD6();
@@ -660,11 +821,11 @@ export function handlePregameAction(army, btn) {
     }
   } else if (action === 'roll-prophesy') {
     const dice = [];
-    for (const { calc } of summary.computedUnits) {
+    for (const { unit, calc } of summary.computedUnits) {
       if (calc.bases <= 0) continue;
       const p = calc.spells.find(s => s.id === 'Prophesy');
       if (p) {
-        for (let n = 0; n < p.level * calc.bases; n++) {
+        for (let n = 0; n < p.level * getActiveUnitCount(bs, unit, calc); n++) {
           dice.push({ value: rollD6(), used: false });
         }
       }

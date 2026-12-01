@@ -2371,6 +2371,16 @@ button {
   letter-spacing: 0.06em;
 }
 
+.battle-badge.mishap {
+  background: var(--bg-muted);
+  color: var(--text-secondary);
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-full);
+}
+
 .res-pips-row {
   display: flex;
   gap: 5px;
