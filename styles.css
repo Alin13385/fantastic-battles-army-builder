@@ -122,6 +122,8 @@
 }
 
 html, body {
+  max-width: 100%;
+  overflow-x: hidden;
   margin: 0;
   padding: 0;
   background: var(--bg-canvas);
@@ -3364,7 +3366,7 @@ button {
     overflow-x: hidden;
   }
 
-  /* Slim 1-row native-feeling mobile topbar */
+  /* Phone-width wrapping navigation */
   .topbar {
     padding-top: env(safe-area-inset-top, 0px);
   }
@@ -3443,7 +3445,7 @@ button {
     height: 36px;
   }
 
-  /* Ultra-compact collapsible Command Bar on mobile */
+  /* Compact Command Bar on mobile */
   .command-bar-inner {
     padding: 8px 12px;
     gap: 7px;
@@ -4773,5 +4775,427 @@ button {
   .terrain-inspector-body {
     font-size: 11.5px;
     line-height: 1.4;
+  }
+}
+
+/* Phone-width layout fixes */
+@media (max-width: 768px) {
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  .overlay.center {
+    padding: 0;
+  }
+
+  .modal,
+  .modal-lg,
+  .modal-terrain {
+    width: calc(100vw - 16px) !important;
+    max-width: 100% !important;
+    max-height: 90dvh;
+    margin: 8px;
+    border-radius: var(--radius-lg);
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .modal-header,
+  .modal-footer {
+    padding: 12px;
+  }
+
+  .modal-body,
+  .modal-terrain .modal-body {
+    min-width: 0;
+    padding: 12px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .topbar-inner {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    column-gap: 6px;
+    row-gap: 5px;
+  }
+
+  .brand {
+    flex: 0 0 100%;
+    min-width: 0;
+  }
+
+  .brand > div:last-child {
+    display: block;
+    min-width: 0;
+  }
+
+  .brand-title {
+    font-size: 15px;
+  }
+
+  .brand-sub {
+    display: none;
+  }
+
+  .topbar-center,
+  .topbar-actions {
+    display: contents;
+  }
+
+  .army-switcher {
+    flex: 1 1 180px;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .army-switcher select {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+    font-size: 16px;
+  }
+
+  #btnNewArmy,
+  #btnDeleteArmy,
+  #btnTemplates,
+  #btnCompare,
+  #btnTerrain,
+  #btnCompendium {
+    display: inline-flex !important;
+    min-height: 36px;
+    flex: 0 0 auto;
+    padding: 5px 8px;
+    font-size: 11.5px;
+  }
+
+  #btnSaveArmy {
+    display: inline-flex !important;
+    min-height: 36px;
+  }
+
+  .btn-save-label {
+    display: inline;
+  }
+
+  .topbar-actions {
+    gap: 5px;
+  }
+
+  .command-top {
+    gap: 8px;
+  }
+
+  .army-identity {
+    display: flex;
+    flex: 1 1 100%;
+    width: 100%;
+    padding: 0;
+    border: 0;
+  }
+
+  .army-name-row {
+    display: flex;
+    width: 100%;
+  }
+
+  .army-settings-row {
+    display: flex;
+    width: 100%;
+  }
+
+  .army-settings-row .inline-setting {
+    min-width: 0;
+  }
+
+  .army-settings-row .inline-setting select,
+  .army-settings-row .inline-setting input {
+    min-width: 0;
+    max-width: 100%;
+    font-size: 16px;
+  }
+
+  .army-settings-row .inline-setting:last-child {
+    flex: 1 1 100%;
+  }
+
+  .limit-pills,
+  .command-bar.mobile-options-open .limit-pills {
+    display: flex !important;
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .command-bottom-right {
+    width: 100%;
+  }
+
+  #btnMobileCommandToggle {
+    display: none;
+  }
+
+  .roster-toolbar,
+  .roster-toolbar.is-battle-mode {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .toolbar-left,
+  .toolbar-right {
+    display: flex !important;
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+
+  .toolbar-left {
+    align-items: stretch;
+  }
+
+  .mode-switcher {
+    display: inline-flex !important;
+    align-self: flex-start;
+  }
+
+  .roster-toolbar:not(.is-battle-mode) #buildOnlyFilters {
+    display: flex !important;
+    flex: 1 1 100%;
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .roster-toolbar.is-battle-mode #buildOnlyFilters {
+    display: none !important;
+  }
+
+  .search-wrap {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .search-wrap .input {
+    width: 100%;
+    font-size: 16px;
+  }
+
+  .mode-switcher button,
+  #btnPregame,
+  #btnResetBases,
+  #btnAddUnit,
+  .toolbar-right > button {
+    min-height: 36px;
+    align-items: center;
+  }
+
+  #btnPregame,
+  .mode-switcher button {
+    display: inline-flex !important;
+  }
+
+  .roster-toolbar:not(.is-battle-mode) #btnResetBases,
+  .roster-toolbar:not(.is-battle-mode) #btnAddUnit {
+    display: inline-flex !important;
+  }
+
+  .roster-toolbar.is-battle-mode #btnResetBases,
+  .roster-toolbar.is-battle-mode #btnAddUnit {
+    display: none !important;
+  }
+
+  .battle-header-top,
+  .battle-turn-controls {
+    flex-wrap: wrap;
+  }
+
+  .battle-turn-controls {
+    min-width: 0;
+  }
+
+  .battle-turn-controls .btn,
+  .battle-header-panel [data-battle-action="open-pregame"],
+  .battle-header-panel [data-battle-action="reset-battle"] {
+    min-height: 36px;
+  }
+
+  .battle-bp-tracker {
+    min-width: 0;
+    flex: 1 1 100%;
+  }
+
+  .battle-card-top {
+    flex-wrap: wrap;
+  }
+
+  .battle-card-top > div:first-child {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .unit-header-row {
+    align-items: center;
+    min-width: 0;
+  }
+
+  .unit-header-row .unit-name {
+    flex: 1 1 150px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .unit-header-row .unit-profile-badge,
+  .unit-header-row .mishap-badge {
+    flex: 0 1 auto;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .battle-res-box {
+    text-align: left;
+  }
+
+  .battle-res-box .stepper {
+    min-height: 36px;
+  }
+
+  .terrain-meta-strip {
+    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .terrain-badges,
+  .terrain-toggles {
+    flex: 1 1 100%;
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+
+  .terrain-toggles {
+    flex-shrink: 1;
+  }
+
+  .terrain-chk {
+    white-space: normal;
+  }
+
+  #compareContent,
+  .cmp-table-wrap,
+  .terrain-table-wrap {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #compareContent table,
+  #terrainModalBody table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .cmp-table-wrap table,
+  .terrain-table-wrap table {
+    min-width: 480px;
+  }
+}
+
+@media (max-width: 600px) {
+  .pregame-row {
+    align-items: stretch;
+  }
+
+  .pregame-row > div:first-child,
+  .pregame-row > div:last-child {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .pregame-row > div:last-child {
+    display: flex !important;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .pregame-row > div:last-child select {
+    flex: 1 1 100%;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .pregame-row .mishap-badge {
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 480px) {
+  .topbar-inner {
+    padding: 6px 8px;
+  }
+
+  .topbar-inner > .btn,
+  .topbar-inner .army-switcher {
+    min-height: 34px;
+  }
+
+  .brand-crest {
+    width: 32px;
+    height: 32px;
+  }
+
+  .command-bar-inner {
+    padding: 8px;
+  }
+
+  .workspace {
+    padding: 8px;
+  }
+
+  .kpi-strip {
+    grid-template-columns: minmax(0, 1.15fr) repeat(2, minmax(0, 0.9fr));
+  }
+
+  .kpi-label,
+  .kpi-sub {
+    overflow-wrap: anywhere;
+  }
+
+  .limit-pills {
+    gap: 4px;
+  }
+
+  .limit-pill {
+    max-width: 100%;
+    white-space: normal;
+    padding: 3px 7px;
+    font-size: 10.5px;
+  }
+
+  .unit-card,
+  .battle-card {
+    min-width: 0;
+  }
+
+  .battle-card-top {
+    gap: 8px;
+  }
+
+  .unit-header-row .unit-name {
+    flex-basis: 100%;
+  }
+
+  .modal-header h2 {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 }
