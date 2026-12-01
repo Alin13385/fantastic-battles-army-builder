@@ -4,15 +4,15 @@ import {
   TRAIT_MAP,
   RELIC_MAP,
   SPELL_MAP
-} from './data.js?v=18';
+} from './data.js?v=19';
 
 import {
   computeArmy,
   formatShooting,
   formatDefence
-} from './engine.js?v=18';
+} from './engine.js?v=19';
 
-import { renderUnitIconHtml } from './icons.js?v=18';
+import { renderUnitIconHtml } from './icons.js?v=19';
 
 const BATTLE_STORAGE_KEY = 'fb_battle_state_v1';
 
@@ -409,7 +409,7 @@ export function renderBattleModeHtml(army) {
               <h4 class="unit-name">${escapeHtml(label)}</h4>
               <span class="unit-profile-badge ${isChar ? 'is-char' : ''}">${escapeHtml(calc.profile.name)}</span>
               ${isScattered ? '<span class="battle-badge scattered">SCATTERED</span>' : ''}
-              ${appliedMishap?.badge ? `<span class="battle-badge mishap mishap-badge--${mishapType}">${escapeHtml(appliedMishap.badge)}</span>` : ''}
+              ${appliedMishap?.badge ? `<span class="battle-badge mishap mishap-badge mishap-badge--${mishapType}">${escapeHtml(appliedMishap.badge)}</span>` : ''}
               ${attachedHost ? `<span class="rule-pill">Attached → ${escapeHtml(attachedHost)}</span>` : ''}
             </div>
             <div class="battle-mini-stats">
@@ -675,7 +675,7 @@ export function renderPregameModalHtml(army) {
             <option value="6" ${selectedTotal === 6 ? 'selected' : ''}>6 Late</option>
             <option value="7" ${selectedTotal === 7 ? 'selected' : ''}>7+ Ready and able</option>
           </select>
-          ${outcome ? `<span class="status-badge mishap-badge--${outcome.kind}" title="${escapeHtml(outcome.detail)}">${escapeHtml(outcome.label)} (${selectedTotal !== null ? 'selected' : `${rolled.dice.join('+')}${mod ? (mod > 0 ? `+${mod}` : mod) : ''}=${total}`})${rolled.rerolled ? ' [rerolled]' : ''}</span>` : '<span style="font-size:12px; color:var(--text-muted);">—</span>'}
+          ${outcome ? `<span class="status-badge mishap-badge mishap-badge--${outcome.kind}" title="${escapeHtml(outcome.detail)}">${escapeHtml(outcome.label)} (${selectedTotal !== null ? 'selected' : `${rolled.dice.join('+')}${mod ? (mod > 0 ? `+${mod}` : mod) : ''}=${total}`})${rolled.rerolled ? ' [rerolled]' : ''}</span>` : '<span style="font-size:12px; color:var(--text-muted);">—</span>'}
           <button type="button" class="btn btn-sm" data-pregame-action="roll-mishap" data-unit-id="${escapeHtml(unit.id)}">Roll 2d6</button>
         </div>
       </div>

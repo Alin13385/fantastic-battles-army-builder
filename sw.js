@@ -1,16 +1,16 @@
 ﻿// Fantastic Battles — Offline-Ready Service Worker (Network-First with Cache Fallback)
-const CACHE_NAME = 'fb-army-builder-v18';
+const CACHE_NAME = 'fb-army-builder-v19';
 const APP_SHELL = [
   './',
   './index.html',
-  './styles.css?v=18',
-  './app.js?v=18',
-  './data.js?v=18',
-  './engine.js?v=18',
-  './battle.js?v=18',
-  './compare.js?v=18',
-  './terrain.js?v=18',
-  './icons.js?v=18',
+  './styles.css?v=19',
+  './app.js?v=19',
+  './data.js?v=19',
+  './engine.js?v=19',
+  './battle.js?v=19',
+  './compare.js?v=19',
+  './terrain.js?v=19',
+  './icons.js?v=19',
   './favicon.svg',
   './manifest.webmanifest'
 ];
